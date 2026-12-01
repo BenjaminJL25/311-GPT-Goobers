@@ -1,9 +1,5 @@
-// ELEMENTAL DUO — two-player, three-level co-operative platform game.
-// Native 640x480 raster art; active playfield y=104..433.
-// P1: A/D movement, W jump. P2: Left/Right movement, Up jump.
-// Board BTNL/BTNR/BTNU may provide P2 controls via arcade_top.
-// Collect all three coins and bring BOTH players to the green exit.
-// Non-wagering game; coins and level clears give shared points.
+// Elemental Duo V8: eight cooperative tile-map puzzle rooms.
+// Same public interface as V7; geometry shared by physics and raster renderer.
 module game_elements(
  input wire clk,rst,tick,go,
  input wire p1_left,p1_right,p1_jump,
@@ -13,280 +9,246 @@ module game_elements(
  output reg [1:0] phase, output reg [15:0] metric,
  output reg [11:0] rgb
 );
- localparam integer GROUND=408;
- localparam integer HEIGHT=20;
- reg [1:0] level;
- reg [2:0] coin_mask, lives;
- reg [4:0] total_coins;
+ localparam integer TOP=144, GROUND=400, WIDTH=16, HEIGHT=20;
+ localparam [3:0] AIR=0,STONE=1,WATER=2,LAVA=3,TOXIC=4,GA=5,GB=6,BLUE=7,FIRE=8;
+ localparam [6:0] TIMER=7'd85;
+ reg [2:0] level,coin_mask,lives;
+ reg [5:0] total_coins;
  reg [9:0] ax,ay,bx,by;
  reg signed [5:0] av,bv;
- reg on_a,on_b;
  reg jump_q_a,jump_q_b;
- reg [5:0] immunity;
+ reg latch_a,latch_b;
+ reg [6:0] timer_a,timer_b;
  reg [7:0] anim;
-
- // Three different obstacle courses: platforms, coins, and spike pits.
- integer pl0a,pl0b,pl0y,pl1a,pl1b,pl1y,pl2a,pl2b,pl2y;
- integer cx0,cy0,cx1,cy1,cx2,cy2;
- integer hz0a,hz0b,hz1a,hz1b;
- always @* begin
-  pl0a=116;pl0b=213;pl0y=356;
-  pl1a=265;pl1b=367;pl1y=307;
-  pl2a=414;pl2b=522;pl2y=358;
-  cx0=163;cy0=328;cx1=314;cy1=279;cx2=465;cy2=330;
-  hz0a=232;hz0b=260;hz1a=374;hz1b=400;
-  case(level)
-   2'd1: begin
-    pl0a=120;pl0b=218;pl0y=350;
-    pl1a=270;pl1b=364;pl1y=295;
-    pl2a=418;pl2b=515;pl2y=351;
-    cx0=168;cy0=322;cx1=316;cy1=267;cx2=463;cy2=323;
-    hz0a=234;hz0b=267;hz1a=374;hz1b=409;
-   end
-   2'd2: begin
-    pl0a=111;pl0b=207;pl0y=357;
-    pl1a=259;pl1b=349;pl1y=309;
-    pl2a=401;pl2b=510;pl2y=263;
-    cx0=155;cy0=329;cx1=305;cy1=281;cx2=453;cy2=235;
-    hz0a=213;hz0b=251;hz1a=356;hz1b=395;
-   end
-   default: begin end
-  endcase
- end
-
- function near_coin;
-  input integer px,py,cx,cy;
+ reg [5:0] immunity; // respawn flash only, never allows hazard traversal
+ wire [719:0] tiles;
+ wire [1:0] mode_a,mode_b,owner0,owner1,owner2;
+ wire [2:0] plate_valid;
+ wire [9:0] p0x,p0y,p1x,p1y,p2x,p2y,g0x,g0y,g1x,g1y,g2x,g2y;
+ wire [319:0] room_title,room_hint;
+ elemental_rooms rooms(.level(level),.tiles(tiles),.mode_a(mode_a),.mode_b(mode_b),.plate_valid(plate_valid),
+ .p0x(p0x),.p0y(p0y),.p1x(p1x),.p1y(p1y),.p2x(p2x),.p2y(p2y),.owner0(owner0),.owner1(owner1),.owner2(owner2),
+ .g0x(g0x),.g0y(g0y),.g1x(g1x),.g1y(g1y),.g2x(g2x),.g2y(g2y),.room_title(room_title),.room_hint(room_hint));
+ function [3:0] tile_at;
+  input [719:0] map; input integer px,py;
+  integer col,row,idx;
   begin
-   near_coin=(px+16>cx-12 && px<cx+12 && py+20>cy-13 && py<cy+13);
+   if(px<0||px>=640||py<TOP||py>=432) tile_at=STONE;
+   else begin col=px>>5;row=(py-TOP)>>5;idx=(row*20+col)*4;tile_at=map[idx+:4];end
   end
  endfunction
-
- integer next_ax,next_ay,next_av,next_bx,next_by,next_bv;
- reg next_on_a,next_on_b;
- reg [2:0] pickups;
- reg hit_spikes,exit_reached;
- integer coin_count;
- always @* begin
-  // Compute the NEXT state once, then commit it on the 60-Hz enable.
-  // 4 px/frame horizontally, gravity 1 px/frame^2, jump velocity -12.
-  next_ax=ax;next_bx=bx;
-  if(p1_left && !p1_right && ax>16) next_ax=ax-4;
-  else if(p1_right && !p1_left && ax<606) next_ax=ax+4;
-  if(p2_left && !p2_right && bx>16) next_bx=bx-4;
-  else if(p2_right && !p2_left && bx<606) next_bx=bx+4;
-  next_ay=ay;next_by=by;
-  next_av=av;next_bv=bv;
-  next_on_a=0;next_on_b=0;
-  if(on_a && !(jump_q_a || p1_jump)) next_av=0;
-  else if(on_a && (jump_q_a || p1_jump)) next_av=-14;
-  else if(next_av<10) next_av=next_av+1;
-  if(on_b && !(jump_q_b || p2_jump)) next_bv=0;
-  else if(on_b && (jump_q_b || p2_jump)) next_bv=-14;
-  else if(next_bv<10) next_bv=next_bv+1;
-  next_ay=$signed({1'b0,ay})+next_av;
-  next_by=$signed({1'b0,by})+next_bv;
-  // Ground and platforms are one-way: land on top; jump up through them.
-  if(next_ay+HEIGHT>=GROUND) begin
-   next_ay=GROUND-HEIGHT;next_av=0;next_on_a=1;
-  end else if(next_av>=0) begin
-   if(ay+HEIGHT<=pl0y && next_ay+HEIGHT>=pl0y && next_ax+16>pl0a && next_ax<pl0b) begin
-    next_ay=pl0y-HEIGHT;next_av=0;next_on_a=1;
-   end else if(ay+HEIGHT<=pl1y && next_ay+HEIGHT>=pl1y && next_ax+16>pl1a && next_ax<pl1b) begin
-    next_ay=pl1y-HEIGHT;next_av=0;next_on_a=1;
-   end else if(ay+HEIGHT<=pl2y && next_ay+HEIGHT>=pl2y && next_ax+16>pl2a && next_ax<pl2b) begin
-    next_ay=pl2y-HEIGHT;next_av=0;next_on_a=1;
-   end
+ function is_solid;
+  input [3:0] t; input who,open_a,open_b;
+  begin is_solid=(t==STONE)||(t==GA&&!open_a)||(t==GB&&!open_b)||(t==BLUE&&who)||(t==FIRE&&!who);end
+ endfunction
+ function blocked;
+  input [719:0] map; input integer px,py; input who,open_a,open_b;
+  begin
+   blocked=is_solid(tile_at(map,px,py),who,open_a,open_b)||
+    is_solid(tile_at(map,px+WIDTH-1,py),who,open_a,open_b)||
+    is_solid(tile_at(map,px,py+HEIGHT-1),who,open_a,open_b)||
+    is_solid(tile_at(map,px+WIDTH-1,py+HEIGHT-1),who,open_a,open_b);
   end
-  if(next_by+HEIGHT>=GROUND) begin
-   next_by=GROUND-HEIGHT;next_bv=0;next_on_b=1;
-  end else if(next_bv>=0) begin
-   if(by+HEIGHT<=pl0y && next_by+HEIGHT>=pl0y && next_bx+16>pl0a && next_bx<pl0b) begin
-    next_by=pl0y-HEIGHT;next_bv=0;next_on_b=1;
-   end else if(by+HEIGHT<=pl1y && next_by+HEIGHT>=pl1y && next_bx+16>pl1a && next_bx<pl1b) begin
-    next_by=pl1y-HEIGHT;next_bv=0;next_on_b=1;
-   end else if(by+HEIGHT<=pl2y && next_by+HEIGHT>=pl2y && next_bx+16>pl2a && next_bx<pl2b) begin
-    next_by=pl2y-HEIGHT;next_bv=0;next_on_b=1;
-   end
+ endfunction
+ function overlaps_tile;
+  input [719:0] map; input integer px,py; input [3:0] t;
+  begin overlaps_tile=tile_at(map,px,py)==t||tile_at(map,px+WIDTH-1,py)==t||tile_at(map,px,py+HEIGHT-1)==t||tile_at(map,px+WIDTH-1,py+HEIGHT-1)==t;end
+ endfunction
+ function dangerous;
+  input [719:0] map; input integer px,py;input who;
+  begin dangerous=overlaps_tile(map,px,py,TOXIC)||overlaps_tile(map,px,py,who?WATER:LAVA);end
+ endfunction
+ function on_plate;
+  input integer px,py,sx,sy;
+  begin on_plate=(py+HEIGHT==sy)&&(px+WIDTH>sx-13)&&(px<sx+13);end
+ endfunction
+ function plate_pressed;
+  input integer px,py,qx,qy,sx,sy;input [1:0] owner;
+  begin plate_pressed=((owner!=1)&&on_plate(px,py,sx,sy))||((owner!=0)&&on_plate(qx,qy,sx,sy));end
+ endfunction
+ wire plate0=plate_valid[0]&&plate_pressed(ax,ay,bx,by,p0x,p0y,owner0);
+ wire plate1=plate_valid[1]&&plate_pressed(ax,ay,bx,by,p1x,p1y,owner1);
+ wire plate2=plate_valid[2]&&plate_pressed(ax,ay,bx,by,p2x,p2y,owner2);
+ wire trigger_a=mode_a==3?(plate0&&plate1):plate0;
+ wire trigger_b=level==7?plate2:plate1;
+ // A timed shutter stays open while occupied, avoiding crushing or trapping a player.
+ wire inside_a=overlaps_tile(tiles,ax,ay,GA)||overlaps_tile(tiles,bx,by,GA);
+ wire inside_b=overlaps_tile(tiles,ax,ay,GB)||overlaps_tile(tiles,bx,by,GB);
+ wire open_a=mode_a==0||latch_a||trigger_a||(mode_a==2&&(timer_a!=0||inside_a));
+ wire open_b=mode_b==0||latch_b||trigger_b||(mode_b==2&&(timer_b!=0||inside_b));
+ // Pure next-state function: horizontal movement, support, gravity, vertical collision.
+ // Hitbox is smaller than a tile; max displacement 14px < tile size, no tunneling.
+ function [25:0] move_player;
+  input [719:0] map;input [9:0] px,py;input signed [5:0] vel;
+  input left,right,jump,who,oa,ob;
+  integer nx,ny,nv,trial; reg ground;
+  begin
+   nx=px;ny=py;nv=vel;
+   if(left&&!right) nx=nx-4;else if(right&&!left) nx=nx+4;
+   if(nx<0)nx=0;else if(nx>640-WIDTH)nx=640-WIDTH;
+   if(blocked(map,nx,ny,who,oa,ob))nx=px;
+   ground=blocked(map,nx,ny+1,who,oa,ob);
+   if(ground&&jump)nv=-14;
+   else if(ground&&nv>=0)nv=0;
+   else if(nv<10)nv=nv+1;
+   trial=ny+nv;
+   if(trial<TOP)begin ny=TOP;nv=0;end
+   else if(blocked(map,nx,trial,who,oa,ob))begin
+    if(nv>0)ny=TOP+(((trial+HEIGHT-1-TOP)>>5)<<5)-HEIGHT;
+    else if(nv<0)ny=TOP+((((trial-TOP)>>5)+1)<<5);
+    nv=0;
+   end else ny=trial;
+   move_player={nx[9:0],ny[9:0],nv[5:0]};
   end
-  pickups=3'b000;
-  if(!coin_mask[0] && near_coin(next_ax,next_ay,cx0,cy0)) pickups[0]=1;
-  if(!coin_mask[1] && near_coin(next_bx,next_by,cx1,cy1)) pickups[1]=1;
-  if(!coin_mask[2] && (near_coin(next_ax,next_ay,cx2,cy2) || near_coin(next_bx,next_by,cx2,cy2))) pickups[2]=1;
-  coin_count=(pickups[0]?1:0)+(pickups[1]?1:0)+(pickups[2]?1:0);
-  // Water (blue player) is safe in the left pool; fire is safe in the right pool.
-  hit_spikes=(next_ax+15>hz1a && next_ax<hz1b && next_ay+20>401) ||
-             (next_bx+15>hz0a && next_bx<hz0b && next_by+20>401);
-  // Coin collection, a co-op gate, and three escalating levels.
-  exit_reached=((coin_mask | pickups)==3'b111) &&
-               next_ax>=566 && next_bx>=566 &&
-               next_ay>=GROUND-HEIGHT && next_by>=GROUND-HEIGHT;
- end
-
+ endfunction
+ wire [25:0] move_a=move_player(tiles,ax,ay,av,p1_left,p1_right,jump_q_a||p1_jump,1'b0,open_a,open_b);
+ wire [25:0] move_b=move_player(tiles,bx,by,bv,p2_left,p2_right,jump_q_b||p2_jump,1'b1,open_a,open_b);
+ wire [9:0] next_ax=move_a[25:16],next_ay=move_a[15:6],next_bx=move_b[25:16],next_by=move_b[15:6];
+ function near_gem;
+  input integer px,py,cx,cy;
+  begin near_gem=px+WIDTH>cx-10&&px<cx+10&&py+HEIGHT>cy-10&&py<cy+10;end
+ endfunction
+ wire [2:0] pickups;
+ assign pickups[0]=!coin_mask[0]&&near_gem(next_ax,next_ay,g0x,g0y);
+ assign pickups[1]=!coin_mask[1]&&near_gem(next_bx,next_by,g1x,g1y);
+ assign pickups[2]=!coin_mask[2]&&(near_gem(next_ax,next_ay,g2x,g2y)||near_gem(next_bx,next_by,g2x,g2y));
+ wire [2:0] coin_count={2'b0,pickups[0]}+{2'b0,pickups[1]}+{2'b0,pickups[2]};
+ wire hurt=dangerous(tiles,next_ax,next_ay,1'b0)||dangerous(tiles,next_bx,next_by,1'b1);
+ wire exit_a=next_ax+8>=576&&next_ax+8<608&&next_ay+HEIGHT==GROUND;
+ wire exit_b=next_bx+8>=608&&next_by+HEIGHT==GROUND;
+ wire exit_reached=(coin_mask|pickups)==3'b111&&exit_a&&exit_b;
  always @(posedge clk) begin
   award<=0;
-  if(rst) begin
-   phase<=0;level<=0;coin_mask<=0;total_coins<=0;lives<=5;
-   ax<=42;ay<=GROUND-HEIGHT;bx<=77;by<=GROUND-HEIGHT;
-   av<=0;bv<=0;on_a<=1;on_b<=1;
-   jump_q_a<=0;jump_q_b<=0;immunity<=0;anim<=0;
-  end else if(phase!=1 && go) begin
-   phase<=1;level<=0;coin_mask<=0;total_coins<=0;lives<=5;
-   ax<=42;ay<=GROUND-HEIGHT;bx<=77;by<=GROUND-HEIGHT;
-   av<=0;bv<=0;on_a<=1;on_b<=1;
-   jump_q_a<=0;jump_q_b<=0;immunity<=45;anim<=0;
-  end else if(phase==1) begin
-   if(p1_jump) jump_q_a<=1;
-   if(p2_jump) jump_q_b<=1;
-   if(tick) begin
-    anim<=anim+1'b1;
-    jump_q_a<=0;jump_q_b<=0;
-    if(immunity!=0) immunity<=immunity-1'b1;
-    if(hit_spikes && immunity==0) begin
-     if(lives==1) begin lives<=0;phase<=3;end
-     else begin
-      lives<=lives-1'b1;
-      ax<=42;ay<=GROUND-HEIGHT;bx<=77;by<=GROUND-HEIGHT;
-      av<=0;bv<=0;on_a<=1;on_b<=1;
-      immunity<=60;
-     end
-    end else if(exit_reached) begin
-     if(level==2) begin
-      total_coins<=total_coins+coin_count;
-      coin_mask<=coin_mask|pickups;
-      award<=coin_count*10+100;
-      phase<=2;
-     end else begin
-      total_coins<=total_coins+coin_count;
-      award<=coin_count*10+50;
-      level<=level+1'b1;
-      coin_mask<=0;
-      ax<=42;ay<=GROUND-HEIGHT;bx<=77;by<=GROUND-HEIGHT;
-      av<=0;bv<=0;on_a<=1;on_b<=1;
-      immunity<=45;
-     end
+  if(rst||(phase!=1&&go))begin
+   phase<=rst?0:1;level<=0;coin_mask<=0;lives<=5;total_coins<=0;
+   ax<=42;ay<=GROUND-HEIGHT;bx<=77;by<=GROUND-HEIGHT;av<=0;bv<=0;
+   jump_q_a<=0;jump_q_b<=0;latch_a<=0;latch_b<=0;timer_a<=0;timer_b<=0;anim<=0;immunity<=0;
+  end else if(phase==1)begin
+   if(p1_jump)jump_q_a<=1;if(p2_jump)jump_q_b<=1;
+   if(tick)begin
+    anim<=anim+1'b1;jump_q_a<=0;jump_q_b<=0;if(immunity!=0)immunity<=immunity-1'b1;
+    if((mode_a==1||mode_a==3)&&trigger_a)latch_a<=1;
+    if((mode_b==1||mode_b==3)&&trigger_b)latch_b<=1;
+    if(mode_a==2&&trigger_a)timer_a<=TIMER;else if(timer_a!=0)timer_a<=timer_a-1'b1;
+    if(mode_b==2&&trigger_b)timer_b<=TIMER;else if(timer_b!=0)timer_b<=timer_b-1'b1;
+    if(hurt)begin
+     if(lives==1)begin lives<=0;phase<=3;end
+     else begin lives<=lives-1'b1;ax<=42;ay<=GROUND-HEIGHT;bx<=77;by<=GROUND-HEIGHT;av<=0;bv<=0;
+      latch_a<=0;latch_b<=0;timer_a<=0;timer_b<=0;immunity<=30;end
+     // Gems already earned stay collected after a death, gates reset.
+    end else if(exit_reached)begin
+     total_coins<=total_coins+coin_count;award<=coin_count*10+(level==7?200:50+level*10);
+     if(level==7)begin phase<=2;coin_mask<=coin_mask|pickups;end
+     else begin level<=level+1'b1;coin_mask<=0;ax<=42;ay<=GROUND-HEIGHT;bx<=77;by<=GROUND-HEIGHT;av<=0;bv<=0;
+      latch_a<=0;latch_b<=0;timer_a<=0;timer_b<=0;immunity<=0;end
     end else begin
-     ax<=next_ax;ay<=next_ay;av<=next_av;on_a<=next_on_a;
-     bx<=next_bx;by<=next_by;bv<=next_bv;on_b<=next_on_b;
-     if(pickups!=0) begin
-      coin_mask<=coin_mask|pickups;
-      total_coins<=total_coins+coin_count;
-      award<=coin_count*10;
-     end
+     ax<=next_ax;ay<=next_ay;av<=move_a[5:0];bx<=next_bx;by<=next_by;bv<=move_b[5:0];
+     if(pickups!=0)begin coin_mask<=coin_mask|pickups;total_coins<=total_coins+coin_count;award<=coin_count*10;end
     end
    end
-  end
+  end else if(tick) anim<=anim+1'b1;
  end
-
- // Render only within the existing game window; RGB is combined by arcade_top.
- integer dx,dy,coin_dx,coin_dy,abs_cx,abs_cy;
- integer i,plat_left,plat_right,plat_y,coin_x,coin_y;
- reg [2:0] coin_bits;
- reg hazard_here;
+ // Native raster artwork: matching colored gate/plate pairs, striped elemental
+ // barriers, animated pools, gem indicators, timer bars, room titles and hints.
+ wire [319:0] room_line=y<128?room_title:room_hint;
+ wire room_lit;
+ text_line room_text(.x(x),.text(room_line),.row(y[3:0]),.lit(room_lit));
+ wire [3:0] pixel_tile=tile_at(tiles,x,y);
+ integer dx,dy,dist,i,cx,cy,px,py,owner,local_y;
+ reg pressed,gate_open;
+ reg [11:0] tint,stone,highlight,pc;
  always @* begin
   metric=(level+1)*100+total_coins;
-  rgb=12'h013;
-  if(y>=104 && y<434) begin
-   // Three-color gradient sky, scalloped moving clouds, distant mountains.
-   if(y<175) rgb=12'h236;
-   else if(y<255) rgb=12'h348;
-   else if(y<335) rgb=12'h459;
-   else rgb=12'h477;
-   if(level==1) begin
-    if(y<175) rgb=12'h624;
-    else if(y<255) rgb=12'h846;
-    else if(y<335) rgb=12'ha76;
-    else rgb=12'h987;
-   end else if(level==2) begin
-    if(y<175) rgb=12'h213;
-    else if(y<255) rgb=12'h426;
-    else if(y<335) rgb=12'h648;
-    else rgb=12'h657;
+  dx=0;dy=0;dist=0;cx=0;cy=0;px=0;py=0;owner=0;pressed=0;gate_open=0;pc=0;
+  local_y=(y-TOP)&31;
+  case(level)
+   0:begin tint=12'h254;stone=12'h465;highlight=12'h8c6;end
+   1:begin tint=12'h235;stone=12'h457;highlight=12'h9bd;end
+   2:begin tint=12'h344;stone=12'h576;highlight=12'hbd8;end
+   3:begin tint=12'h432;stone=12'h754;highlight=12'hdb8;end
+   4:begin tint=12'h142;stone=12'h364;highlight=12'h9c6;end
+   5:begin tint=12'h324;stone=12'h645;highlight=12'hb9b;end
+   6:begin tint=12'h224;stone=12'h446;highlight=12'h9af;end
+   default:begin tint=12'h423;stone=12'h746;highlight=12'hfba;end
+  endcase
+  rgb=12'h112;
+  if(y>=104&&y<144)begin
+   rgb=y<112?12'h223:y<128?12'h112:12'h223;
+   if(y>=112&&room_lit)rgb=y<128?12'hffd:12'hadc;
+  end
+  if(y>=TOP&&y<432)begin
+   rgb=tint;
+   // Recessed temple blocks, arches and distant columns.
+   if(x[6:0]<5||y[5:0]<2)rgb=12'h223;
+   if((x[6:0]<15||x[6:0]>112)&&y>175)rgb=12'h233;
+   if(y[5:0]==3&&x[6:0]>16&&x[6:0]<112)rgb=12'h345;
+   case(pixel_tile)
+    STONE:begin rgb=stone;if(local_y<4)rgb=highlight;else if(x[4:0]==0||local_y==31)rgb=12'h223;else if(local_y==16||((x[3:0]==0)&&local_y>16))rgb=12'h344;end
+    WATER,LAVA,TOXIC:begin
+     rgb=pixel_tile==WATER?12'h068:pixel_tile==LAVA?12'hb30:12'h285;
+     if(local_y==((x[3:1]+anim[4:2])&7)||((x[3:0]+anim[5:2])&15)==0&&local_y>9)rgb=pixel_tile==WATER?12'h8ff:pixel_tile==LAVA?12'hfc4:12'h9f6;
+     if(local_y>26)rgb=pixel_tile==WATER?12'h046:pixel_tile==LAVA?12'h930:12'h164;
+    end
+    BLUE,FIRE:begin
+     rgb=pixel_tile==BLUE?12'h147:12'h731;
+     if((x[2:0]+y[2:0])&4)rgb=pixel_tile==BLUE?12'h28b:12'hb52;
+     if(x[4:0]<2||x[4:0]>29)rgb=pixel_tile==BLUE?12'h6df:12'hfa6;
+     if(y[4:0]>13&&y[4:0]<19&&x[4:0]>8&&x[4:0]<24)rgb=12'hfff;
+    end
+    GA,GB:begin
+     gate_open=pixel_tile==GA?open_a:open_b;
+     pc=pixel_tile==GA?12'hfc4:12'hb8f;
+     if(!gate_open)begin rgb=12'h323;if(x[2:0]<3||local_y<3||local_y>28)rgb=pc;end
+     else if(x[4:0]<3||x[4:0]>28||local_y==0)rgb=pc;
+    end
+    default:begin end
+   endcase
+   // Separate blue and orange exits; both require all three gems.
+   if(y>=352&&y<400&&x>=576)begin
+    pc=x<608?12'h3cf:12'hf85;
+    rgb=12'h213;
+    if(x[4:0]<3||x[4:0]>28||y<356)rgb=pc;
+    else if(coin_mask==7)rgb=anim[4]?12'h497:12'h386;
+    else if(y>=370&&y<382&&x[4:0]>=11&&x[4:0]<=20)rgb=12'hfca;
    end
-   if(y>255+(x[6]?x[5:0]:(63-x[5:0]))) rgb=12'h356;
-   if(y>315+(x[5]?x[4:0]:(31-x[4:0]))) rgb=12'h254;
-   if((x>=95+anim[5:2] && x<155+anim[5:2] && y>=161 && y<173) ||
-      (x>=330+anim[6:3] && x<412+anim[6:3] && y>=189 && y<200) ||
-      (x>=520-anim[5:2] && x<578-anim[5:2] && y>=148 && y<161)) rgb=12'hbde;
-   // Ground with a top grass lip and pixelated dirt texture.
-   if(y>=408) rgb=((x[4]^y[3])?12'h563:12'h452);
-   if(y>=408 && y<=413) rgb=12'h7d4;
-   if(y>=414 && x[4:0]<5 && y[4:0]>12) rgb=12'h785;
-   // Platforms, with solid supporting surface and shimmering grass.
-   for(i=0;i<3;i=i+1) begin
-    plat_left=pl0a;plat_right=pl0b;plat_y=pl0y;
-    if(i==1) begin plat_left=pl1a;plat_right=pl1b;plat_y=pl1y;end
-    else if(i==2) begin plat_left=pl2a;plat_right=pl2b;plat_y=pl2y;end
-    if(x>=plat_left && x<plat_right && y>=plat_y && y<plat_y+12) begin
-     rgb=(y<plat_y+4)?12'h9e6:((x[4]^y[2])?12'h576:12'h685);
-     if(y==plat_y+4) rgb=12'hcf9;
-     if(x<plat_left+3 || x>=plat_right-3) rgb=12'h364;
+   // Pressure plates rendered at their actual collision surfaces.
+   for(i=0;i<3;i=i+1)begin
+    case(i)
+     0:begin px=p0x;py=p0y;owner=owner0;pressed=plate0;end
+     1:begin px=p1x;py=p1y;owner=owner1;pressed=plate1;end
+     default:begin px=p2x;py=p2y;owner=owner2;pressed=plate2;end
+    endcase
+    if(plate_valid[i]&&x>=px-14&&x<px+14&&y>=py-7&&y<py)begin
+     rgb=12'h222;
+     if(y>=py-(pressed?3:6)&&x>px-13&&x<px+13)rgb=pressed?12'h9f5:(owner==0?12'h3cf:owner==1?12'hf85:12'hfd5);
+     if(y==py-1)rgb=(i==2||(i==1&&mode_a!=3))?12'hb8f:12'hfc4;
     end
    end
-   // Coin badges: gold diamond rings with small animated sparkle.
-   for(i=0;i<3;i=i+1) begin
-    coin_x=cx0;coin_y=cy0;
-    if(i==1) begin coin_x=cx1;coin_y=cy1;end
-    else if(i==2) begin coin_x=cx2;coin_y=cy2;end
-    coin_bits=coin_mask;
-    dx=$signed({1'b0,x})-coin_x;dy=$signed({1'b0,y})-coin_y;
-    abs_cx=dx<0?-dx:dx;abs_cy=dy<0?-dy:dy;
-    if(!coin_bits[i]) begin
-     if(abs_cx+abs_cy<=14) rgb=12'hc80;
-     if(abs_cx+abs_cy<=11) rgb=(i==0)?12'h3cf:(i==1)?12'hf75:12'hfd2;
-     if(abs_cx+abs_cy<=7) rgb=12'hff8;
-     if(abs_cx<=2 && abs_cy<=8) rgb=12'hfff;
-     if(anim[3] && abs_cx+abs_cy>=15 && abs_cx+abs_cy<=17 && abs_cx<=2) rgb=12'hffc;
+   for(i=0;i<3;i=i+1)begin
+    case(i)0:begin cx=g0x;cy=g0y;end 1:begin cx=g1x;cy=g1y;end default:begin cx=g2x;cy=g2y;end endcase
+    dx=$signed({1'b0,x})-cx;dy=$signed({1'b0,y})-cy;dist=(dx<0?-dx:dx)+(dy<0?-dy:dy);
+    if(!coin_mask[i]&&dist<=12)begin rgb=i==0?12'h3cf:i==1?12'hf75:12'hfd3;if(dist<=7)rgb=i==0?12'hbff:i==1?12'hffd:12'hffa;if(anim[3]&&dx==0)rgb=12'hfff;end
+   end
+   // Player sprites with eyes, elemental hair and walking feet.
+   for(i=0;i<2;i=i+1)begin
+    px=i==0?ax:bx;py=i==0?ay:by;dx=$signed({1'b0,x})-px;dy=$signed({1'b0,y})-py;
+    if(dx>=0&&dx<WIDTH&&dy>=0&&dy<HEIGHT&&(immunity==0||anim[2]))begin
+     pc=i==0?12'h2de:12'hf64;
+     if(dy<5&&dx>=4&&dx<12)rgb=i==0?12'h9ff:12'hfd7;
+     else if(dy>=5&&dy<11&&dx>=2&&dx<14)rgb=i==0?12'hbff:12'hffd;
+     else if(dy>=11&&dy<17&&dx>=1&&dx<15)rgb=pc;
+     else if(dy>=17&&(dx<6||dx>=10))rgb=anim[3]?pc:12'h224;
+     if(dy>=6&&dy<=8&&(dx==5||dx==10))rgb=12'h123;
     end
    end
-   // Animated elemental pools: cyan water and orange lava.
-   if(y>=401 && y<414 && x>=hz0a && x<hz0b)
-    rgb=(y==401+((x[3:1]+anim[4:2])&3))?12'hbff:12'h079;
-   if(y>=401 && y<414 && x>=hz1a && x<hz1b)
-    rgb=(y==401+((x[3:1]+anim[4:2])&3))?12'hff5:12'hd40;
-   // Co-op exit. Both characters must touch it after collecting 3 coins.
-   if(x>=573 && x<621 && y>=356 && y<408) begin
-    rgb=((coin_mask==3'b111)?12'h194:12'h421);
-    if(x>=578 && x<615 && y>=361 && y<405)
-     rgb=((coin_mask==3'b111)?12'h3c7:12'h814);
-    if(x>=585 && x<608 && y>=370 && y<405)
-     rgb=((coin_mask==3'b111)?(anim[4]?12'h8fc:12'h4a7):12'h332);
-    if(x>=608 && x<613 && y>=383 && y<390) rgb=12'hff8;
-    if(y>=353 && y<359) rgb=12'hffe;
+   // Bottom status strip: collected gems, lives, amber/violet gate timers.
+   if(y>=412)begin
+    rgb=12'h112;
+    for(i=0;i<3;i=i+1)begin dx=$signed({1'b0,x})-(20+i*23);dy=$signed({1'b0,y})-422;dist=(dx<0?-dx:dx)+(dy<0?-dy:dy);if(dist<9)rgb=coin_mask[i]?(i==0?12'h3cf:i==1?12'hf85:12'hfd5):12'h345;end
+    for(i=0;i<5;i=i+1)begin dx=$signed({1'b0,x})-(500+i*23);dy=$signed({1'b0,y})-422;dist=(dx<0?-dx:dx)+(dy<0?-dy:dy);if(dist<8)rgb=i<lives?12'hf68:12'h345;end
+    if(mode_a==2&&x>=110&&x<280&&y>=417&&y<427)rgb=x<110+timer_a*2?12'hfc4:12'h334;
+    if(mode_b==2&&x>=300&&x<470&&y>=417&&y<427)rgb=x<300+timer_b*2?12'hb8f:12'h334;
    end
-   // HUD in the playfield: coin progress (3 circles) and 5 hearts/lives.
-   for(i=0;i<3;i=i+1) begin
-    dx=$signed({1'b0,x})-(32+i*23);dy=$signed({1'b0,y})-130;
-    if((dx<0?-dx:dx)+(dy<0?-dy:dy)<11)
-      rgb=coin_mask[i]?12'hfd3:12'h456;
-   end
-   for(i=0;i<5;i=i+1) begin
-    dx=$signed({1'b0,x})-(483+i*24);dy=$signed({1'b0,y})-128;
-    if((dx<0?-dx:dx)+(dy<0?-dy:dy)<9)
-     rgb=i<lives?12'hf68:12'h434;
-   end
-   // Pixel-art player 1: teal explorer (P1, A/D/W).
-   if(x>=ax && x<ax+16 && y>=ay && y<ay+HEIGHT && (immunity==0 || anim[2])) begin
-    dx=$signed({1'b0,x})-ax;dy=$signed({1'b0,y})-ay;
-    if(dy<=6 && dx>=2 && dx<=13) rgb=12'h9ff;
-    else if(dy<=16 && dx>=1 && dx<=14) rgb=12'h0ba;
-    else if(dy>16 && (dx<5 || dx>10)) rgb=12'h135;
-    if(dy>=2 && dy<=5 && dx>=9 && dx<=11) rgb=12'h124;
-    if(dy>=11 && dy<=14 && dx>=4 && dx<=7) rgb=12'h5de;
-    if(dy>=17 && anim[3] && (p1_left||p1_right)) rgb=12'h2ef;
-   end
-   // Pixel-art player 2: coral explorer (arrows or board buttons).
-   if(x>=bx && x<bx+16 && y>=by && y<by+HEIGHT && (immunity==0 || anim[2])) begin
-    dx=$signed({1'b0,x})-bx;dy=$signed({1'b0,y})-by;
-    if(dy<=6 && dx>=2 && dx<=13) rgb=12'hffd;
-    else if(dy<=16 && dx>=1 && dx<=14) rgb=12'hf75;
-    else if(dy>16 && (dx<5 || dx>10)) rgb=12'h513;
-    if(dy>=2 && dy<=5 && dx>=9 && dx<=11) rgb=12'h321;
-    if(dy>=11 && dy<=14 && dx>=4 && dx<=7) rgb=12'hfa3;
-    if(dy>=17 && anim[3] && (p2_left||p2_right)) rgb=12'hfbb;
-   end
-   // Victory fireworks; use simple patterned particles to save logic.
-   if(phase==2 && y>175 && y<340 && (x[4:0]==anim[4:0] || x[4:0]==31-anim[4:0]))
-    rgb=x[6]?12'hff5:12'h6ff;
   end
  end
 endmodule

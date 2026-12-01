@@ -17,7 +17,7 @@ module tb_gameplay;
   repeat(5) @(negedge clk);rst=0;go=1;@(negedge clk);go=0;
   if(dp!==1||fp!==1||tp!==1||mp!==1||ep!==1)$fatal(1,"start failed");
   held[10]=1;frame;held=0;if(d.px<=320||e.ax<=42)$fatal(1,"movement failed");
-  @(negedge clk);press[7]=1;@(negedge clk);press=0;frame;if(e.ay>=388||f.v>=0)$fatal(1,"jump/flap failed");
+  @(negedge clk);press[7]=1;@(negedge clk);press=0;frame;if(e.ay>=380||f.v>=0)$fatal(1,"jump/flap failed");
   char_in(8'd98);if(t.level[0]!==1||t.money!==80)$fatal(1,"tower build failed");
   char_in(8'd117);if(t.level[0]!==2||t.money!==45)$fatal(1,"upgrade failed");
   @(negedge clk);press[12]=1;@(negedge clk);press=0;frame;if(!t.wave_running||t.hp[0]==0)$fatal(1,"wave spawn failed");
