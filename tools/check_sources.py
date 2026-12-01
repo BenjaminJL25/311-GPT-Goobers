@@ -52,7 +52,7 @@ for path in sources:
    bad=used-ports
    assert not bad,(path,m,bad,sorted(ports))
 print(f'PASS structural delimiters, {len(sources)} Verilog modules, named-port connections')
-original=(root.parent/'Nexys-4-DDR-Master.xdc').read_text()
+original=(root/'docs/Nexys-4-DDR-Master.xdc').read_text()
 constraints=(root/'constraints/nexys4_ddr_arcade.xdc').read_text()
 lines=re.findall(r'PACKAGE_PIN\s+(\w+).*?\[get_ports\s*\{\s*([^}]+)\s*\}',constraints)
 pins={}

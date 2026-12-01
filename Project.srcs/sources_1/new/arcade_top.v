@@ -1,0 +1,94 @@
+// Pixel Arcade V7: no gambling, six independent games, shared saturating score.
+module arcade_top(input wire CLK100MHZ,input wire [2:0] SW,input wire BTNC,BTNL,BTNR,BTNU,
+ input wire PS2_CLK,PS2_DATA,input wire UART_RX,output wire UART_TX,
+ output wire [3:0] VGA_R,VGA_G,VGA_B,output wire VGA_HS,VGA_VS,output wire [7:0] LED);
+ reg [4:0] boot=0;always @(posedge CLK100MHZ) if(!boot[4]) boot<=boot+1'b1;
+ wire reset=BTNC||!boot[4];
+ reg [2:0] sw_meta=0,selection=0;reg [2:0] buttons_meta=0,buttons=0,buttons_prev=0;
+ always @(posedge CLK100MHZ) begin sw_meta<=SW;selection<=sw_meta;buttons_meta<={BTNU,BTNR,BTNL};buttons<=buttons_meta;buttons_prev<=buttons;end
+ wire [17:0] held,press;wire received,ascii_valid;wire [7:0] ascii;
+ ps2_keyboard kb(.clk(CLK100MHZ),.rst(reset),.ps2_clk(PS2_CLK),.ps2_data(PS2_DATA),.held(held),.press(press),.received(received),.ascii(ascii),.ascii_valid(ascii_valid));
+ wire [9:0] x,y;wire visible,tick60,tick30,hs_raw,vs_raw;
+ vga_timing timing(.clk(CLK100MHZ),.rst(reset),.x(x),.y(y),.visible(visible),.hs(hs_raw),.vs(vs_raw),.tick60(tick60),.tick30(tick30));
+ reg paused=0;reg [2:0] prev_selection=0;
+ always @(posedge CLK100MHZ) begin
+  if(reset) begin paused<=0;prev_selection<=0;end
+  else begin prev_selection<=selection;
+   if(selection!=prev_selection||press[15]||(selection!=5&&press[6])) paused<=0;
+   else if(selection<5&&press[11]) paused<=!paused;
+  end
+ end
+ wire restart=reset||press[15]||(selection!=5&&press[6]);
+ wire tick=tick60&&!paused;wire go=(press[4]||press[5])&&!paused;
+ wire [17:0] game_held=paused?18'd0:held, game_press=paused?18'd0:press;
+ wire tx_busy,tx_valid,rx_valid;wire [7:0] tx_data,rx_data;
+ uart serial(.clk(CLK100MHZ),.rst(reset||selection!=5||press[15]),.rx(UART_RX),.tx(UART_TX),.tx_valid(tx_valid),.tx_data(tx_data),.tx_busy(tx_busy),.rx_data(rx_data),.rx_valid(rx_valid));
+ wire [15:0] award0,metric0;wire [1:0] phase0;wire [11:0] rgb0;
+ wire [15:0] award1,metric1;wire [1:0] phase1;wire [11:0] rgb1;
+ wire [15:0] award2,metric2;wire [1:0] phase2;wire [11:0] rgb2;
+ wire [15:0] award3,metric3;wire [1:0] phase3;wire [11:0] rgb3;
+ wire [15:0] award4,metric4;wire [1:0] phase4;wire [11:0] rgb4;
+ wire [15:0] award5,metric5;wire [1:0] phase5;wire [11:0] rgb5;
+ game_dodge g0(.clk(CLK100MHZ),.rst(restart||selection!=0),.tick(tick),.x(x),.y(y),.award(award0),.metric(metric0),.phase(phase0),.rgb(rgb0),.go(go),.held(game_held),.press(game_press));
+ game_elements g1(.clk(CLK100MHZ),.rst(restart||selection!=1),.tick(tick),.x(x),.y(y),.award(award1),.metric(metric1),.phase(phase1),.rgb(rgb1),.go(go),.p1_left(game_held[9]),.p1_right(game_held[10]),.p1_jump(game_press[7]),.p2_left(game_held[2]||(buttons[0]&&!paused)),.p2_right(game_held[3]||(buttons[1]&&!paused)),.p2_jump(game_press[0]||(buttons[2]&&!buttons_prev[2]&&!paused)));
+ game_tower g2(.clk(CLK100MHZ),.rst(restart||selection!=2),.tick(tick),.x(x),.y(y),.award(award2),.metric(metric2),.phase(phase2),.rgb(rgb2),.go(go),.held(game_held),.press(game_press),.ascii(ascii),.ascii_valid(ascii_valid&&!paused));
+ game_flappy g3(.clk(CLK100MHZ),.rst(restart||selection!=3),.tick(tick),.x(x),.y(y),.award(award3),.metric(metric3),.phase(phase3),.rgb(rgb3),.go(go),.held(game_held),.press(game_press));
+ game_maze g4(.clk(CLK100MHZ),.rst(restart||selection!=4),.tick(tick),.x(x),.y(y),.award(award4),.metric(metric4),.phase(phase4),.rgb(rgb4),.go(go),.held(game_held),.press(game_press));
+ game_chat g5(.clk(CLK100MHZ),.rst(restart||selection!=5),.tick(tick),.x(x),.y(y),.award(award5),.metric(metric5),.phase(phase5),.rgb(rgb5),.ascii(ascii),.ascii_valid(ascii_valid),.tx_busy(tx_busy),.tx_valid(tx_valid),.tx_data(tx_data),.rx_valid(rx_valid),.rx_data(rx_data));
+ // Each game emits a one-clock award pulse. Sum all pulses to preserve a reward
+ // even if a switch changes on the exact frame of that reward.
+ wire [18:0] total_award={3'b0,award0}+{3'b0,award1}+{3'b0,award2}+{3'b0,award3}+{3'b0,award4}+{3'b0,award5};
+ reg [15:0] points=0;
+ wire [18:0] sum={3'b0,points}+total_award;
+ always @(posedge CLK100MHZ) if(reset) points<=0;else if(total_award!=0) points<=sum>65535?16'hffff:sum[15:0];
+ reg [15:0] metric;reg [1:0] phase;reg [11:0] game_rgb;
+ always @* begin metric=0;phase=0;game_rgb=12'h123;case(selection)
+ 0:begin metric=metric0;phase=phase0;game_rgb=rgb0;end
+ 1:begin metric=metric1;phase=phase1;game_rgb=rgb1;end
+ 2:begin metric=metric2;phase=phase2;game_rgb=rgb2;end
+ 3:begin metric=metric3;phase=phase3;game_rgb=rgb3;end
+ 4:begin metric=metric4;phase=phase4;game_rgb=rgb4;end
+ 5:begin metric=metric5;phase=phase5;game_rgb=rgb5;end
+ default: game_rgb=(x[5]^y[5])?12'h123:12'h234;
+ endcase end
+ wire [19:0] score_bcd,metric_bcd;
+ binary_bcd bcd1(.binary(points),.bcd(score_bcd));binary_bcd bcd2(.binary(metric),.bcd(metric_bcd));
+ reg [319:0] row_text;reg [11:0] color;wire text_lit;
+ text_line hud(.x(x),.text(row_text),.row(y[3:0]),.lit(text_lit));
+ reg [319:0] title,help1,help2;reg [11:0] accent;
+ always @* begin
+  title="SELECT SW0-SW2: 000 TO 101              ";help1="CHOOSE ONE OF SIX ARCADE GAMES          ";help2="BTNC RESET SCORE / ESC RESTART          ";accent=12'h3ce;
+  case(selection)
+ 0:begin title="01 / RIFT DODGE                         ";help1="WASD / ARROWS MOVE   SPACE / E DASH     ";help2="DODGE THE WARNING LANES / 15 WAVES      ";accent=12'h4df;end
+ 1:begin title="02 / ELEMENTAL DUO                      ";help1="P1 A D W   P2 ARROWS / BOARD BUTTONS    ";help2="BLUE: WATER / RED: LAVA / BOTH EXIT     ";accent=12'hfa6;end
+ 2:begin title="03 / BALLOON BASTION                    ";help1="1-8 SELECT   B/Z BUILD   U UPGRADE      ";help2="X/ENTER START WAVE / BUILD BETWEEN      ";accent=12'h9e6;end
+ 3:begin title="04 / SKY HOP                            ";help1="SPACE / UP / W FLAP    ENTER REPLAY     ";help2="PASS PIPES / SPEED INCREASES            ";accent=12'hfd5;end
+ 4:begin title="05 / RUN FROM VERITY                    ";help1="WASD / ARROWS   COLLECT ALL 5 GEMS      ";help2="ESCAPE THE SMILEY / GREEN EXIT          ";accent=12'hf68;end
+ 5:begin title="06 / ARCADE CHAT                        ";help1="TYPE / ENTER SEND / BACKSPACE EDIT      ";help2="F1 LOCAL OR PC LLM   ESC CLEAR          ";accent=12'h5ef;end
+ endcase end
+ always @* begin
+  row_text={40{8'd32}};color=game_rgb;
+  if(y<104) begin
+   color=(y<5||y>=100)?accent:(y<32)?12'h112:12'h123;
+   case(y[8:4])
+    1:row_text=title;
+    3:row_text={" POINTS ",4'h3,score_bcd[19:16],4'h3,score_bcd[15:12],4'h3,score_bcd[11:8],4'h3,score_bcd[7:4],4'h3,score_bcd[3:0],"   GAME ",4'h3,metric_bcd[19:16],4'h3,metric_bcd[15:12],4'h3,metric_bcd[11:8],4'h3,metric_bcd[7:4],4'h3,metric_bcd[3:0],{14{8'd32}}};
+    5:begin
+     if(selection==5) row_text="OFFLINE CHAT / OPTIONAL PC MODEL        ";
+     else if(paused) row_text="PAUSED - PRESS P TO RESUME              ";
+     else case(phase)
+      0:row_text="PRESS SPACE OR ENTER TO START           ";
+      2:row_text="YOU WIN!  SPACE OR ENTER TO REPLAY      ";
+      3:row_text="GAME OVER - SPACE OR ENTER TO RETRY     ";
+      default:row_text="PLAYING / P PAUSE / R RESTART           ";
+     endcase
+    end
+   endcase
+  end else if(y>=432) begin color=(y<436)?accent:12'h112;if(y[8:4]==28) row_text=help1;else if(y[8:4]==29) row_text=help2;end
+  if((y<104||y>=432)&&text_lit) color=(y[8:4]==1)?accent:12'hfff;
+ end
+ reg [11:0] rgb_q=0;reg hs_q=1,vs_q=1;
+ always @(posedge CLK100MHZ) begin rgb_q<=visible?color:12'h000;hs_q<=hs_raw;vs_q<=vs_raw;end
+ assign {VGA_R,VGA_G,VGA_B}=rgb_q;assign VGA_HS=hs_q;assign VGA_VS=vs_q;
+ assign LED={paused,received,phase,selection,1'b1};
+endmodule

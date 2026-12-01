@@ -1,0 +1,332 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2024.1 (win64) Build 5076996 Wed May 22 18:37:14 MDT 2024
+| Date         : Mon Nov 30 19:41:21 2026
+| Host         : ECE-PHO115-12 running 64-bit major release  (build 9200)
+| Command      : report_control_sets -verbose -file arcade_top_control_sets_placed.rpt
+| Design       : arcade_top
+| Device       : xc7a100t
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Control Set Information
+
+Table of Contents
+-----------------
+1. Summary
+2. Histogram
+3. Flip-Flop Distribution
+4. Detailed Control Set Information
+
+1. Summary
+----------
+
++----------------------------------------------------------+-------+
+|                          Status                          | Count |
++----------------------------------------------------------+-------+
+| Total control sets                                       |   254 |
+|    Minimum number of control sets                        |   254 |
+|    Addition due to synthesis replication                 |     0 |
+|    Addition due to physical synthesis replication        |     0 |
+| Unused register locations in slices containing registers |   287 |
++----------------------------------------------------------+-------+
+* Control sets can be merged at opt_design using control_set_merge or merge_equivalent_drivers
+** Run report_qor_suggestions for automated merging and remapping suggestions
+
+
+2. Histogram
+------------
+
++--------------------+-------+
+|       Fanout       | Count |
++--------------------+-------+
+| Total control sets |   254 |
+| >= 0 to < 4        |     0 |
+| >= 4 to < 6        |    29 |
+| >= 6 to < 8        |    23 |
+| >= 8 to < 10       |   171 |
+| >= 10 to < 12      |     7 |
+| >= 12 to < 14      |     2 |
+| >= 14 to < 16      |     1 |
+| >= 16              |    21 |
++--------------------+-------+
+* Control sets can be remapped at either synth_design or opt_design
+
+
+3. Flip-Flop Distribution
+-------------------------
+
++--------------+-----------------------+------------------------+-----------------+--------------+
+| Clock Enable | Synchronous Set/Reset | Asynchronous Set/Reset | Total Registers | Total Slices |
++--------------+-----------------------+------------------------+-----------------+--------------+
+| No           | No                    | No                     |             246 |          143 |
+| No           | No                    | Yes                    |               0 |            0 |
+| No           | Yes                   | No                     |              79 |           39 |
+| Yes          | No                    | No                     |             130 |           69 |
+| Yes          | No                    | Yes                    |               0 |            0 |
+| Yes          | Yes                   | No                     |            2346 |         1234 |
++--------------+-----------------------+------------------------+-----------------+--------------+
+
+
+4. Detailed Control Set Information
+-----------------------------------
+
++----------------------+-----------------------------+---------------------------------+------------------+----------------+--------------+
+|     Clock Signal     |        Enable Signal        |         Set/Reset Signal        | Slice Load Count | Bel Load Count | Bels / Slice |
++----------------------+-----------------------------+---------------------------------+------------------+----------------+--------------+
+|  CLK100MHZ_IBUF_BUFG | g0/dash_cd                  | g0/dash_cd0_in[0]               |                3 |              4 |         1.33 |
+|  CLK100MHZ_IBUF_BUFG | g4/nav/phase_reg[0]         | g4/nav/phase_reg[1]             |                3 |              4 |         1.33 |
+|  CLK100MHZ_IBUF_BUFG |                             | kb/press[16]_i_1_n_0            |                3 |              4 |         1.33 |
+|  CLK100MHZ_IBUF_BUFG | g4/award121_out             | kb/press_reg[6]_0[0]            |                1 |              4 |         4.00 |
+|  CLK100MHZ_IBUF_BUFG | g1/immunity[5]_i_2_n_0      | g1/immunity[5]_i_1_n_0          |                3 |              4 |         1.33 |
+|  CLK100MHZ_IBUF_BUFG | kb/bitno[3]_i_2_n_0         | kb/bitno[3]_i_1_n_0             |                1 |              4 |         4.00 |
+|  CLK100MHZ_IBUF_BUFG | g0/dash_cd[5]_i_2_n_0       | kb/phase_reg[0]_2               |                2 |              4 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g2/shot_flash[0][3]_i_1_n_0 |                                 |                2 |              4 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g2/lives[5]_i_2_n_0         | g2/lives[5]_i_1_n_0             |                2 |              4 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g2/shot_flash[1][3]_i_1_n_0 |                                 |                2 |              4 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g2/shot_flash[2][3]_i_1_n_0 |                                 |                2 |              4 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g2/shot_flash[3][3]_i_1_n_0 |                                 |                2 |              4 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g2/shot_flash[6][3]_i_1_n_0 |                                 |                2 |              4 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g2/shot_flash[4][3]_i_1_n_0 |                                 |                2 |              4 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g2/shot_flash[5][3]_i_1_n_0 |                                 |                2 |              4 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g2/shot_flash[7][3]_i_1_n_0 |                                 |                1 |              4 |         4.00 |
+|  CLK100MHZ_IBUF_BUFG | serial/rx_bits              | serial/rx_bits[3]_i_1_n_0       |                1 |              4 |         4.00 |
+|  CLK100MHZ_IBUF_BUFG | serial/tx_count             | kb/press_reg[15]_4[0]           |                2 |              4 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | serial/tx_bits[3]_i_2_n_0   | g5/SR[0]                        |                1 |              4 |         4.00 |
+|  CLK100MHZ_IBUF_BUFG |                             | kb/press[14]_i_1_n_0            |                3 |              5 |         1.67 |
+|  CLK100MHZ_IBUF_BUFG | g2/metric[4]_i_1_n_0        | kb/SR[0]                        |                3 |              5 |         1.67 |
+|  CLK100MHZ_IBUF_BUFG | serial/rx_count[9]_i_1_n_0  |                                 |                2 |              5 |         2.50 |
+|  CLK100MHZ_IBUF_BUFG | g1/CEC                      | kb/phase_reg[0]_5[0]            |                2 |              5 |         2.50 |
+|  CLK100MHZ_IBUF_BUFG | sel                         |                                 |                1 |              5 |         5.00 |
+|  CLK100MHZ_IBUF_BUFG | g2/hp[0][1]__0_i_1_n_0      | kb/SR[0]                        |                5 |              5 |         1.00 |
+|  CLK100MHZ_IBUF_BUFG | g2/hp[4][1]__0_i_1_n_0      |                                 |                4 |              5 |         1.25 |
+|  CLK100MHZ_IBUF_BUFG | g2/hp0_out                  |                                 |                4 |              5 |         1.25 |
+|  CLK100MHZ_IBUF_BUFG | serial/rx_count[9]_i_1_n_0  | kb/press_reg[15]_3              |                2 |              5 |         2.50 |
+|  CLK100MHZ_IBUF_BUFG | timing/tick                 | kb/rst020_out                   |                1 |              5 |         5.00 |
+|  CLK100MHZ_IBUF_BUFG | g2/hp[3][5]__0_i_1_n_0      |                                 |                6 |              6 |         1.00 |
+|  CLK100MHZ_IBUF_BUFG | g2/cooldown[7][5]_i_2_n_0   | kb/SR[0]                        |                2 |              6 |         3.00 |
+|  CLK100MHZ_IBUF_BUFG | g2/hp[5][5]__0_i_1_n_0      |                                 |                5 |              6 |         1.20 |
+|  CLK100MHZ_IBUF_BUFG | g1/ay[9]_i_2_n_0            | g1/bv[5]_i_1_n_0                |                3 |              6 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g1/ay[9]_i_2_n_0            | g1/av[5]_i_1_n_0                |                5 |              6 |         1.20 |
+|  CLK100MHZ_IBUF_BUFG | g5/index[5]_i_1_n_0         | kb/rst020_out                   |                4 |              6 |         1.50 |
+|  CLK100MHZ_IBUF_BUFG | g2/cooldown[0][5]_i_1_n_0   | kb/SR[0]                        |                2 |              6 |         3.00 |
+|  CLK100MHZ_IBUF_BUFG | g2/cooldown[2][5]_i_1_n_0   | kb/SR[0]                        |                3 |              6 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g2/cooldown[3][5]_i_1_n_0   | kb/SR[0]                        |                2 |              6 |         3.00 |
+|  CLK100MHZ_IBUF_BUFG | g2/cooldown[4][5]_i_1_n_0   | kb/SR[0]                        |                2 |              6 |         3.00 |
+|  CLK100MHZ_IBUF_BUFG | g2/spawned[5]_i_1_n_0       | kb/SR[0]                        |                3 |              6 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g2/cooldown[5][5]_i_1_n_0   | kb/SR[0]                        |                2 |              6 |         3.00 |
+|  CLK100MHZ_IBUF_BUFG | g2/cooldown[1][5]_i_1_n_0   | kb/SR[0]                        |                2 |              6 |         3.00 |
+|  CLK100MHZ_IBUF_BUFG | g2/cooldown[6][5]_i_1_n_0   | kb/SR[0]                        |                2 |              6 |         3.00 |
+|  CLK100MHZ_IBUF_BUFG | serial/tx_count[9]_i_2_n_0  | kb/press_reg[15]_4[1]           |                2 |              6 |         3.00 |
+|  CLK100MHZ_IBUF_BUFG | g0/flash                    | g0/flash0_in[3]                 |                4 |              6 |         1.50 |
+|  CLK100MHZ_IBUF_BUFG | g2/delay_spawn[5]_i_1_n_0   | kb/SR[0]                        |                4 |              6 |         1.50 |
+|  CLK100MHZ_IBUF_BUFG | g2/hp[1][5]__0_i_1_n_0      |                                 |                5 |              6 |         1.20 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[7]             | kb/rst020_out                   |                4 |              7 |         1.75 |
+|  CLK100MHZ_IBUF_BUFG | g5/recv_count[6]_i_1_n_0    | kb/rst020_out                   |                3 |              7 |         2.33 |
+|  CLK100MHZ_IBUF_BUFG | g4/award121_out             | g4/nav/lives_reg[2]             |                3 |              7 |         2.33 |
+|  CLK100MHZ_IBUF_BUFG | timing/paused_reg_0         | kb/phase_reg[0]_5[0]            |                3 |              7 |         2.33 |
+|  CLK100MHZ_IBUF_BUFG |                             | kb/selection_reg[2]_rep__0_0[0] |                3 |              7 |         2.33 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[311]           | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[295]           | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[319]           | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[303]           | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[887]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[895]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[903]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[911]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[951]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[919]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[943]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[927]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[935]_i_1_n_0       | kb/rst020_out                   |                6 |              8 |         1.33 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[95]_i_1_n_0        | kb/rst020_out                   |                3 |              8 |         2.67 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[959]_i_1_n_0       | kb/rst020_out                   |                6 |              8 |         1.33 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[759]_i_1_n_0       | kb/rst020_out                   |                6 |              8 |         1.33 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[7]_i_1_n_0         | kb/rst020_out                   |                2 |              8 |         4.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[799]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[783]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[791]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[767]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[775]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[807]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[815]_i_1_n_0       | kb/rst020_out                   |                8 |              8 |         1.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[823]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[831]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[847]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[855]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[863]_i_1_n_0       | kb/rst020_out                   |                6 |              8 |         1.33 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[879]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[87]_i_1_n_0        | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[839]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[871]_i_1_n_0       | kb/rst020_out                   |                6 |              8 |         1.33 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[103]_i_1_n_0       | kb/rst020_out                   |                3 |              8 |         2.67 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[143]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[151]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[231]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[247]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[119]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[183]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[279]_i_1_n_0       | kb/rst020_out                   |                6 |              8 |         1.33 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[191]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[111]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[175]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[207]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[311]_i_1_n_0       | kb/rst020_out                   |                6 |              8 |         1.33 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[215]_i_1_n_0       | kb/rst020_out                   |                6 |              8 |         1.33 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[383]_i_1_n_0       | kb/rst020_out                   |                3 |              8 |         2.67 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[199]_i_1_n_0       | kb/rst020_out                   |                3 |              8 |         2.67 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[167]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[391]_i_1_n_0       | kb/rst020_out                   |                3 |              8 |         2.67 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[223]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[319]_i_1_n_0       | kb/rst020_out                   |                6 |              8 |         1.33 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[407]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[271]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[159]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[263]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[367]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[399]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[39]_i_1_n_0        | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[255]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[135]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[127]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[239]_i_1_n_0       | kb/rst020_out                   |                6 |              8 |         1.33 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[295]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[343]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[303]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[351]_i_1_n_0       | kb/rst020_out                   |                3 |              8 |         2.67 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[359]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[375]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[327]_i_1_n_0       | kb/rst020_out                   |                3 |              8 |         2.67 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[23]_i_1_n_0        | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[415]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[31]_i_1_n_0        | kb/rst020_out                   |                3 |              8 |         2.67 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[15]_i_1_n_0        | kb/rst020_out                   |                3 |              8 |         2.67 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[79]_i_1_n_0        | kb/rst020_out                   |                3 |              8 |         2.67 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[287]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[55]_i_1_n_0        | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[423]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[487]_i_1_n_0       | kb/rst020_out                   |                3 |              8 |         2.67 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[503]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[567]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[471]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[455]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[447]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[431]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[495]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[511]_i_1_n_0       | kb/rst020_out                   |                6 |              8 |         1.33 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[463]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[47]_i_1_n_0        | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[527]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[535]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[439]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[519]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[543]_i_1_n_0       | kb/rst020_out                   |                3 |              8 |         2.67 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[551]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[479]_i_1_n_0       | kb/rst020_out                   |                2 |              8 |         4.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[559]_i_1_n_0       | kb/rst020_out                   |                6 |              8 |         1.33 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[575]_i_1_n_0       | kb/rst020_out                   |                6 |              8 |         1.33 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[671]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[655]_i_1_n_0       | kb/rst020_out                   |                3 |              8 |         2.67 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[631]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[63]_i_1_n_0        | kb/rst020_out                   |                3 |              8 |         2.67 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[591]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[607]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[583]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[679]_i_1_n_0       | kb/rst020_out                   |                3 |              8 |         2.67 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[687]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[599]_i_1_n_0       | kb/rst020_out                   |                6 |              8 |         1.33 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[663]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[623]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[639]_i_1_n_0       | kb/rst020_out                   |                6 |              8 |         1.33 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[615]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[647]_i_1_n_0       | kb/rst020_out                   |                3 |              8 |         2.67 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[727]_i_1_n_0       | kb/rst020_out                   |                3 |              8 |         2.67 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[719]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[695]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[703]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[735]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[711]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[71]_i_1_n_0        | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[743]_i_1_n_0       | kb/rst020_out                   |                6 |              8 |         1.33 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[751]_i_1_n_0       | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g0/award129_out             | g0/age[7]_i_1_n_0               |                2 |              8 |         4.00 |
+|  CLK100MHZ_IBUF_BUFG | g4/nav/phase_reg[0]         | g4/nav/phase_reg[1]_0           |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g4/nav/E[0]                 |                                 |                3 |              8 |         2.67 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[279]           | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG |                             | kb/rst020_out                   |                6 |              8 |         1.33 |
+|  CLK100MHZ_IBUF_BUFG | kb/ascii[7]_i_1_n_0         |                                 |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[111]           | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[79]            | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[87]            | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[31]            | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[55]            | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[95]            | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[71]            | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[103]           | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[127]           | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[175]           | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[215]           | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[239]           | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[47]            | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[119]           | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[231]           | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[247]           | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[183]           | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/reply[335]_i_1_n_0       | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[255]           | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[263]           | kb/rst020_out                   |                6 |              8 |         1.33 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[271]           | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[199]           | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[167]           | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[15]            | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[23]            | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[39]            | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[63]            | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[135]           | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | serial/rx_data[7]_i_1_n_0   | kb/press_reg[15]_4[1]           |                3 |              8 |         2.67 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[151]           | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[191]           | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | serial/rx_shift             | kb/press_reg[15]_4[1]           |                2 |              8 |         4.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[143]           | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[159]           | kb/rst020_out                   |                5 |              8 |         1.60 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[207]           | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[223]           | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/prompt__0[287]           | kb/rst020_out                   |                4 |              8 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g2/money[8]_i_1_n_0         |                                 |                5 |              9 |         1.80 |
+|  CLK100MHZ_IBUF_BUFG | g3/gap[0][8]_i_1_n_0        | kb/phase_reg[1]_0[0]            |                3 |              9 |         3.00 |
+|  CLK100MHZ_IBUF_BUFG | g3/gap[2][8]_i_1_n_0        | kb/phase_reg[1]_0[0]            |                4 |              9 |         2.25 |
+|  CLK100MHZ_IBUF_BUFG | g3/gap[1][8]_i_1_n_0        | kb/phase_reg[1]_0[0]            |                4 |              9 |         2.25 |
+|  CLK100MHZ_IBUF_BUFG | serial/tx_shift[8]_i_1_n_0  |                                 |                4 |              9 |         2.25 |
+|  CLK100MHZ_IBUF_BUFG | g4/nav/CEB2                 | g4/nav/phase_reg[1]_0           |                6 |             10 |         1.67 |
+|  CLK100MHZ_IBUF_BUFG | g2/progress[0][10]_i_2_n_0  | g2/progress[0][10]_i_1_n_0      |                8 |             11 |         1.38 |
+|  CLK100MHZ_IBUF_BUFG | g2/progress[1][10]_i_1_n_0  |                                 |                6 |             11 |         1.83 |
+|  CLK100MHZ_IBUF_BUFG | g2/progress[2][10]_i_2_n_0  | g2/progress[2][10]_i_1_n_0      |                3 |             11 |         3.67 |
+|  CLK100MHZ_IBUF_BUFG | g2/progress[3][10]_i_2_n_0  | g2/progress[3][10]_i_1_n_0      |                3 |             11 |         3.67 |
+|  CLK100MHZ_IBUF_BUFG | g2/progress[4][10]_i_2_n_0  | g2/progress[4][10]_i_1_n_0      |                3 |             11 |         3.67 |
+|  CLK100MHZ_IBUF_BUFG | g2/progress[5][10]_i_2_n_0  | g2/progress[5][10]_i_1_n_0      |                8 |             11 |         1.38 |
+|  CLK100MHZ_IBUF_BUFG | g5/timeout[11]_i_1_n_0      | kb/rst020_out                   |                4 |             12 |         3.00 |
+|  CLK100MHZ_IBUF_BUFG | g3/v                        | kb/phase_reg[1]_0[0]            |                4 |             12 |         3.00 |
+|  CLK100MHZ_IBUF_BUFG | kb/code                     |                                 |                5 |             15 |         3.00 |
+|  CLK100MHZ_IBUF_BUFG |                             | g4/nav/SR[0]                    |                2 |             16 |         8.00 |
+|  CLK100MHZ_IBUF_BUFG | g0/lfsr                     | kb/SS[0]                        |                8 |             16 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/metric[0]_i_1_n_0        | kb/rst020_out                   |                4 |             16 |         4.00 |
+|  CLK100MHZ_IBUF_BUFG | g4/points_reg[15]_i_7_0     | timing/p_21_in                  |                8 |             16 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g3/metric[0]_i_1__0_n_0     | kb/phase_reg[1]_0[0]            |                4 |             16 |         4.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/length[5]_i_1_n_0        | kb/rst020_out                   |                7 |             17 |         2.43 |
+|  CLK100MHZ_IBUF_BUFG |                             | kb/SR[0]                        |               11 |             17 |         1.55 |
+|  CLK100MHZ_IBUF_BUFG | kb/sel                      | kb/timeout[0]_i_1_n_0           |                5 |             19 |         3.80 |
+|  CLK100MHZ_IBUF_BUFG | g0/award129_out             | kb/phase_reg[0]_2               |               13 |             20 |         1.54 |
+|  CLK100MHZ_IBUF_BUFG | g3/v[15]_i_1_n_0            | kb/press_reg[15]_1[0]           |               10 |             20 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g4/nav/coins                | kb/phase_reg[1]                 |                7 |             21 |         3.00 |
+|  CLK100MHZ_IBUF_BUFG |                             | timing/p_21_in                  |               11 |             22 |         2.00 |
+|  CLK100MHZ_IBUF_BUFG | g5/window[23]_i_1_n_0       | kb/rst020_out                   |               11 |             24 |         2.18 |
+|  CLK100MHZ_IBUF_BUFG | g3/v                        | kb/press_reg[15]_1[0]           |               11 |             24 |         2.18 |
+|  CLK100MHZ_IBUF_BUFG | g1/ay[9]_i_2_n_0            | g1/ay[9]_i_1_n_0                |               21 |             36 |         1.71 |
+|  CLK100MHZ_IBUF_BUFG | g3/pipe_x                   | kb/phase_reg[1]_0[0]            |                9 |             36 |         4.00 |
+|  CLK100MHZ_IBUF_BUFG | g0/age                      | kb/phase_reg[0]_2               |               13 |             41 |         3.15 |
+|  CLK100MHZ_IBUF_BUFG | timing/x[9]_i_1_n_0         | timing/p_21_in                  |               24 |             50 |         2.08 |
+|  CLK100MHZ_IBUF_BUFG | timing/y[9]_i_1_n_0         | timing/p_21_in                  |               30 |             51 |         1.70 |
+|  CLK100MHZ_IBUF_BUFG |                             |                                 |              143 |            246 |         1.72 |
+|  CLK100MHZ_IBUF_BUFG | g5/last_prompt[319]_i_1_n_0 | kb/rst020_out                   |              185 |            320 |         1.73 |
++----------------------+-----------------------------+---------------------------------+------------------+----------------+--------------+
+
+

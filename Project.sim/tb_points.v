@@ -1,0 +1,18 @@
+`timescale 1ns/1ps
+module tb_points;
+ reg clk=0,reset_button=0;reg [2:0] switches=0;
+ always #5 clk=~clk;
+ arcade_top dut(.CLK100MHZ(clk),.SW(switches),.BTNC(reset_button),.BTNL(1'b0),.BTNR(1'b0),.BTNU(1'b0),.PS2_CLK(1'b1),.PS2_DATA(1'b1),.UART_RX(1'b1),.UART_TX(),.VGA_R(),.VGA_G(),.VGA_B(),.VGA_HS(),.VGA_VS(),.LED());
+ initial begin
+  repeat(24) @(negedge clk);
+  force dut.award0=16'd10;@(negedge clk);release dut.award0;
+  if(dut.points!==10)$fatal(1,"score award");
+  switches=3;repeat(5) @(negedge clk);
+  if(dut.points!==10)$fatal(1,"score lost after switching");
+  force dut.award3=16'd20;@(negedge clk);release dut.award3;
+  if(dut.points!==30)$fatal(1,"score addition");
+  reset_button=1;@(negedge clk);reset_button=0;
+  if(dut.points!==0)$fatal(1,"score reset");
+  $display("PASS shared score retention");$finish;
+ end
+endmodule

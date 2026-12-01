@@ -1,91 +1,54 @@
-# PIXEL ARCADE V5 — Nexys 4 DDR / Artix-7
+# Pixel Arcade V7 — Six games, no gambling
 
-Six independent Verilog mini-games with a consistent neon VGA HUD, 60-Hz game-update enable, shared *fictional* credits, slide-switch selection, and USB-A keyboard control. The code uses original procedural pixel-art; there are **no sprites, proprietary casino assets, payments, accounts, networking, or real-money functionality**. The pseudo-random generator is a classroom LFSR, **never appropriate for actual gambling**.
+EC311 digital logic project for **Digilent Nexys 4 DDR / Artix-7 XC7A100T**. Original arcade-style raster graphics (not copied commercial sprites). 640x480 VGA, nominal 60 Hz (59.52 Hz), one 100 MHz clock domain, USB-A HOST keyboard via the board's PS/2 bridge, and a shared 16-bit saturating points counter. No wager, betting, or casino modules remain.
 
-> **Verification:** Packaged after structural and syntax-oriented source checks, but not synthesized or timed in Vivado or simulated with an HDL engine in this environment. Read `docs/VERIFY_IN_VIVADO.md` and run the supplied tests before treating the design as working on hardware. The large parallel raster renderers may require pipelining or simplification if Vivado reports timing/resource issues.
+## Quick start
+1. Extract this whole folder. In Vivado's Tcl Console run `source {C:/path/Pixel_Arcade_V7/create_project.tcl}` (use your actual path). The script creates a new project targeting `xc7a100tcsg324-1`, with `arcade_top` as synthesis top.
+2. Run behavioral simulation on `tb_gameplay`, `tb_keyboard`, `tb_uart`, and `tb_points` individually (change Simulation Sources top). These are directed tests, not complete exhaustive coverage. Use Run All.
+3. Synthesize, implement, inspect utilization and timing, and generate bitstream. Do not assume timing is closed until WNS is nonnegative. The renderer is registered but several combinational paths, especially tower targeting, may require pipelining in implementation.
+4. Plug a VGA monitor into VGA and a standard wired USB keyboard into **USB-A HOST J5**. Use the programming micro-USB for Vivado and optionally UART to the PC.
+5. Set switches SW2 SW1 SW0, and press Space/Enter to start a game. Board center button resets the entire arcade including accumulated points. R/Esc restarts the selected game without resetting points; P pauses (except chat, where these are text). Switching starts a fresh game but retains points until global reset or power cycle. 110 and 111 are reserved.
 
-## Board and connections
-
-- Digilent **Nexys 4 DDR**, Artix-7 `xc7a100tcsg324-1` (**not** the Nexys A7 board or a Virtex-7 part).
-- `CLK100MHZ` on pin E3; all logic shares this clock. The display uses a 25-MHz pixel strobe and nominal 640×480 at ~59.52 Hz; gameplay advances at the end of each 60-Hz VGA frame.
-- VGA monitor into the VGA connector. Some modern monitors need an active VGA adapter.
-- **Keyboard** into the board's full-size **USB-A HOST port J5**. The Nexys 4 DDR's embedded HID bridge converts a compatible USB boot keyboard to PS/2 set-2 signals, received at F4 (PS2_CLK) and B2 (PS2_DATA). Do **not** connect the keyboard to the board's micro-USB programming socket.
-- SW[2:0] select games. BTNC resets games and refills the wallet to 200 fake credits. 8 LEDs report selection, keyboard data pulse, pause, phase, and sufficient balance.
-
-## The six games
-
-| SW[2:0] | Game | New V5 presentation and play | Fake-credit accounting |
+| SW2:SW0 | Game | Keys | Points |
 |---|---|---|---|
-| `000` | **Crash** | Rising neon graph, moving light orb, color-changing crash/collect effect; cash out before 1-in-8 step hazard | Stake 10; collect current 1.1×+ payout after at least one step, otherwise 0 |
-| `001` | **Plinko** | Smoothly interpolated yellow ball over 8 rows, individually lit pegs, 9 colored prize buckets, win flash | Stake 10; prizes 80/25/15/10/0/10/15/25/80 |
-| `010` | **Crossy Road** | Animated hopping chicken, alternating traffic lanes, multiple vehicles per lane, grass verge, finish line | Stake 10; reach final row to get 20, collision pays 0 |
-| `011` | **Neon Slots** | Decorative cabinet, 4 distinct symbols, staggered reels stopping after 40/60/82 frames, animated light bar and win flash | Stake 10; three matching symbols = 80, exactly two = 8, none = 0 |
-| `100` | **Snake** | Interpolated head movement, board tiles, two-tone snake body, pulsing fruit, collision/game-over | No stake; food adds 2 fictional credits |
-| `101` | **Pong** | Glowing paddles, ball trails, impact-angle spin, serve countdown, CPU or optional two-player mode, first to 7 | No stake; each player point adds 2 fake credits |
-| `110`, `111` | Available slots | Placeholder for future game modules | — |
+| 000 | Rift Dodge | WASD/arrows move, Space/E dash, avoid telegraphed projectiles; 3 HP, 15 waves | 10/wave; 100 final wave |
+| 001 | Elemental Duo | A/D/W blue; arrows or board left/right/up orange; collect all 3 gems and reach door together | 10/gem; 50 early level clear; 100 final level clear |
+| 010 | Balloon Bastion | 1–8 or left/right select pad; B/Z build ($40); U upgrade ($35); X/Enter start wave | 5/pop, 50 ordinary wave clear, 200 final wave |
+| 011 | Sky Hop | Space/Up/W flap, Enter/Space start/retry | 10/pipe |
+| 100 | Run from Verity | WASD/arrows; collect five gems, then reach green exit; smiley pursues via shortest-path lookup | 20/gem, 150 clear |
+| 101 | Arcade Chat | Type letters, digits, space, punctuation; Enter sends; Backspace edits; F1 switches backend; Esc clears | 5 on first reply per session |
 
-### Keyboard reference
+### Game details
+**Rift Dodge**: alternating horizontal/vertical warning lanes, moving projectile pairs, increasing difficulty, short dash/invulnerability window and cooldown, hit flash and health bar. Inspired by MOBA skillshots, not a League client.
+**Elemental Duo**: three handcrafted levels, one-way platforms, gravity and jump momentum, five shared lives, water/lava affinity, blue-only/orange-only and shared gold gems. Both players must reach the exit after all three gems. The water/lava pools are colored and animated. The board buttons can supplement a keyboard with limited simultaneous key rollover. No separate cooperative pressure-plate mechanic yet.
 
-| Key(s) | Action |
-|---|---|
-| **SW[2:0]** | Choose game instantly; resets current *round*, preserves wallet |
-| **Space / Enter** | Start or replay game; activate a spin, Plinko drop, or Crash bet |
-| **P** | Pause/unpause currently selected game (updates and inputs stop) |
-| **R / Esc** | Restart the selected game, without resetting the wallet |
-| **Down / S / X** | Cash out in Crash (after one multiplier increase) |
-| **WASD / Arrow keys** | Move Crossy character or steer Snake |
-| **W/S (hold)** | Move Pong's left paddle |
-| **C** | Toggle Pong between CPU and two-player mode |
-| **Up/Down arrows (hold)** | Move Pong's right paddle in two-player mode |
-| **BTNC** | Reset all games + refill 200 fake credits |
+**Balloon Bastion**: solo tower defense inspired by Bloons. Eight numbered tower pads, six progressively harder waves, six concurrent enemies, three tower tiers, attack cooldowns, health bars, track and selection highlights. Start with 120 local build cash, 20 lives. Build/upgrade between waves. Popping gives $12 per enemy and clearing ordinary waves grants $60. Local cash is separate from persistent points. No online PvP or enemy-sending mechanic. The final wave is winnable only with enough defenses; tuning is not empirically validated.
 
-The keyboard receiver tracks key-down and release independently. Press pulses are generated only for the initial key make; held signals enable continuous paddle motion. Holding a direction in Crossy/Snake requires tapping for each Crossy move, but Snake maintains direction between presses. Ordinary USB gaming keyboards with unusual HID/anti-ghosting behavior may not work with the onboard host controller; start with a plain USB keyboard.
+**Sky Hop**: 16x fixed-point bird height, gravity and flap velocity, three repeating pipes, increasing scroll speed, scoring once per pipe, original pixel bird and background.
 
-### Expected RTP (fake credits only)
+**Run from Verity**: fixed 15x9 maze, shortest path lookup (generated BFS ROM) for smiley, 8-frame player interpolation and 16-frame enemy interpolation, five gems and a locked exit, three lives. Clear the gems and reach the upper-right exit. Inspired by the user's smiley-chase description; not a commercial game recreation.
 
-Assuming ideal independent uniform random bits, Plinko's distribution is the 8-step binomial `(1,8,28,56,70,56,28,8,1)/256` and the weighted stake-return rate is **98.4375%**. Slots' exact 4-symbol uniform model yields **95%** return. Crash's first-step cashout has a model return of `7/8 × 1.1 = 96.25%` (later-step returns depend on strategy). Crossy, Snake and Pong are skill-based, so no fixed house edge is claimed. The implementation uses a 16-bit LFSR, not independent certified random draws. These figures are *idealized models*, not measured empirical results or a guarantee of the actual long-run returns of the bitstream.
+**Arcade Chat**: standalone rule-based text assistant recognizes FPGA, Verilog, game/score/help, joke, greeting and identity topics. A local classifier is **not a large language model**. The optional UART bridge lets an actual PC-hosted language model answer. This is the supported genuine LLM mode; transformer inference does not run on the FPGA. Prompts are up to 38 characters; replies display up to 120 characters, three lines. The terminal supports basic ASCII (lowercase letters, digits and some punctuation; no shift/case editing).
 
-## Folder layout
+### Optional PC LLM setup
+- Install Python, `pip install pyserial`, and Ollama; install a model suitable for your computer and start Ollama locally. Use the exact installed model name from `ollama list`.
+- Identify the board's FTDI serial COM port (not the keyboard USB-A port), then run `python tools/llm_bridge.py COM5 --model YOUR_MODEL_NAME` (replace COM5 and model name). Linux uses the appropriate `/dev/ttyUSB*`.
+- On switch 101 press F1; type a message and press Enter. UART is 115200 8N1, C4=FPGA RX, D4=FPGA TX. Prompts start with @ and end in LF. Responses are printable ASCII up to 120 bytes followed by LF. The bridge maintains a short conversation context on the PC. Do not switch games while a reply is pending; wait or use Esc to cancel. If the model or COM port is unavailable, press F1 in idle mode to return to local chat.
+- This optional bridge is included but was not tested against a real model or COM port. No real model weights are bundled.
 
-```
-rtl/
-  arcade_top.v          # switch routing, keyboard, shared wallet, framebuffer-free RGB MUX
-  vga_timing.v          # pixel coordinates, hsync/vsync, 60 Hz game-update enable
-  ps2_keyboard.v        # USB bridge PS/2 set-2 receiver, press and hold controls
-  ui_text.v             # generated neon title, wallet, metric, instructions, messages
-  binary_bcd.v          # 5-digit decimal conversion
-  font8.v               # small raster font
-  games/
-    game_crash.v
-    game_plinko.v
-    game_crossy.v
-    game_slots.v
-    game_snake.v
-    game_pong.v
-constraints/nexys4_ddr_arcade.xdc
-sim/tb_games.v
-sim/tb_sports.v
-sim/tb_keyboard.v
-sim/tb_arcade.v
-create_project.tcl
-tools/generate_ui.py
-docs/GAME_MODULE_TEMPLATE.v.txt
-docs/VERIFY_IN_VIVADO.md
-```
+## Modular design
+- `rtl/arcade_top.v`: shared score, switch selector, clock/reset, keyboard routing, HUD and RGB multiplexer.
+- `rtl/vga_timing.v`: 640x480 scan counters, 100 MHz/4 pixel timing, frame clock enable.
+- `rtl/ps2_keyboard.v`: synchronized PS/2 receiver, parity validation, make/break, held keys and ASCII.
+- `rtl/text_line.v`, `font8.v`, `binary_bcd.v`: common font/HUD.
+- `rtl/games/game_*.v`: independent engines, each returns RGB, phase, local metric and one-clock award.
+- `rtl/games/maze_routes.v`: precomputed next-hop ROM.
+- `rtl/uart.v`: optional UART; `tools/llm_bridge.py`: optional PC model bridge.
+- `sim/`: behavioral directed testbenches; `tools/check_sources.py`: lightweight offline structure check.
 
-Each game is an independently editable game engine with inputs `clk`, `rst`, `tick`, controls, and pixel coordinates, plus outputs `rgb`, `phase`, `metric`, `debit`, `award`. The common top module instantiates them simultaneously, resets inactive engines, and multiplexes the active game's color, financial transaction, and text metrics. To add game #7 use switch setting `3'd6`: copy the template, instantiate it in `arcade_top`, extend the game mux, add its name/controls in `tools/generate_ui.py` and regenerate `ui_text.v`, and extend the tests.
+The existing shared platformer uses dedicated P1/P2 inputs; most engines share the same clock, reset, tick, go, held/press, x/y and output ports. The two unused selector codes are available for new games. To add a module, instantiate it in top, wire its award into the score sum, and add the selector case and HUD strings. See docs/GAME_TEMPLATE.v.txt.
 
-### Vivado
+## Verification status
+Source-level structural and pin checks are included and executed; Python bridge syntax and BFS routes can be checked without Vivado. No HDL compiler/simulator or physical board was available during this revision. The RTL testbenches have **not been run**, and resource use, timing closure, game balance, animations, and keyboard rollover need real Vivado/board verification. Do not describe this as a proven bitstream until those checks pass. The graphics are original procedural pixel art, not screenshots from the board. The design is a substantially expanded prototype.
 
-```
-source /full/path/to/nexys4_pixel_arcade_v5/create_project.tcl
-```
-
-Or manually create an RTL project targeting `xc7a100tcsg324-1`, add all `.v` under `rtl/` and `rtl/games/` as **Design Sources**, the included XDC as **Constraints**, and `sim/*.v` as **Simulation Sources**. Set `arcade_top` as synthesis top. Run behavioral simulation with `tb_keyboard`, `tb_games`, `tb_sports`, and `tb_arcade` before attempting bitstream generation. Do **not** add the prior project's `casino_top` or Basys3 constraints. See `docs/VERIFY_IN_VIVADO.md`.
-
-### Performance notes
-
-- All game logic uses **one** 100-MHz clock and one-cycle 60-Hz `tick` enable; do not derive ad hoc fabric clocks for game motion.
-- VGA scanline graphics are produced directly in parallel using comparators and geometric shapes, with no external memory. This means good visual effects without video RAM, but **combinational path depth can be high**; verify Vivado's resource and timing reports before using the design for class. If timing is negative, the next engineering step is pixel pipeline/ROM-based sprites and properly delaying sync signals, not blindly relaxing timing constraints.
-- `P` pauses animation updates, not the monitor refresh. `R` resets only the active game. Credits persist until BTNC resets the system.
-- `ui_text.v` is generated. Regenerate it after editing strings: `python tools/generate_ui.py`.
+Board pin reference: bundled original user-supplied master XDC (reference only; import only constraints/nexys4_ddr_arcade.xdc).

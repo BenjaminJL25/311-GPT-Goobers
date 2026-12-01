@@ -1,0 +1,11 @@
+module game_example(input wire clk,rst,tick,go,input wire [17:0] held,press,
+ input wire [9:0] x,y,output reg [15:0] award,metric,
+ output reg [1:0] phase,output reg [11:0] rgb);
+ always @(posedge clk) begin
+  award<=0; // one-clock reward pulse, never held high for a frame
+  if(rst) begin metric<=0;phase<=0;end
+  else if(go && phase!=1) begin metric<=0;phase<=1;end
+  else if(tick && phase==1) begin /* gameplay here */ end
+ end
+ always @* begin rgb=12'h123; /* raster art at x/y */ end
+endmodule

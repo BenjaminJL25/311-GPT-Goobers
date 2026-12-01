@@ -1,0 +1,5 @@
+PASS structural delimiters, 14 Verilog modules, named-port connections
+PASS 34 unique Nexys 4 DDR pin assignments
+PASS BFS lookup reproduction and maze connectivity
+PASS Python syntax check of bridge and maze generator
+HDL simulation, synthesis, timing, and board behavior: NOT RUN
