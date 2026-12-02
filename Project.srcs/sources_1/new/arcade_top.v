@@ -62,13 +62,13 @@ module arcade_top(input wire CLK100MHZ,input wire [2:0] SW,input wire BTNC,BTNL,
  always @* begin
   title="SELECT SW0-SW2: 000 TO 110              ";help1="CHOOSE ONE OF SEVEN ARCADE GAMES          ";help2="BTNC RESET SCORE / ESC RESTART          ";accent=12'h3ce;
   case(selection)
- 0:begin title="01 / RIFT DODGE                         ";help1="WASD / ARROWS MOVE   SPACE / E DASH     ";help2="DODGE THE WARNING LANES / 15 WAVES      ";accent=12'h4df;end
+ 0:begin title="01 / RIFT DODGE                         ";help1="WASD / ARROWS MOVE   SPACE / E DASH     ";help2="ENDLESS / SMALL SHOTS / MORE EACH WAVE      ";accent=12'h4df;end
  1:begin title="02 / ELEMENTAL DUO                      ";help1="P1 A D W   P2 ARROWS / BOARD BUTTONS    ";help2="BLUE: WATER / RED: LAVA / BOTH EXIT     ";accent=12'hfa6;end
  2:begin title="03 / BALLOON BASTION                    ";help1="1-8 SELECT   B/Z BUILD   U UPGRADE      ";help2="X/ENTER START WAVE / BUILD BETWEEN      ";accent=12'h9e6;end
  3:begin title="04 / SKY HOP                            ";help1="SPACE / UP / W FLAP    ENTER REPLAY     ";help2="PASS PIPES / SPEED INCREASES            ";accent=12'hfd5;end
- 4:begin title="05 / RUN FROM VERITY                    ";help1="WASD / ARROWS   COLLECT ALL 5 GEMS      ";help2="ESCAPE THE SMILEY / GREEN EXIT          ";accent=12'hf68;end
+ 4:begin title="05 / RUN FROM VERITY                    ";help1="WASD / ARROWS   COLLECT ALL 5 GEMS      ";help2="GEMS WAKE RED PATROL / GREEN EXIT          ";accent=12'hf68;end
  5:begin title="06 / ARCADE CHAT                        ";help1="TYPE / ENTER SEND / BACKSPACE EDIT      ";help2="F1 LOCAL OR PC LLM   ESC CLEAR          ";accent=12'h5ef;end
- 6:begin title="07 / TANK DUEL                         ";help1="P1 WASD + SPACE   P2 ARROWS + ENTER     ";help2="3 HITS TO WIN / FACE TO AIM / HOLD FIRE ";accent=12'hfc5;end
+ 6:begin title="07 / TANK DUEL                         ";help1="W/S DRIVE A/D TURN / ARROWS P2 DRIVE     ";help2="SPACE/ENTER FIRE / 5 SEC / ONE BOUNCE ";accent=12'hfc5;end
  endcase end
  always @* begin
   row_text={40{8'd32}};color=game_rgb;

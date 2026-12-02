@@ -56,6 +56,8 @@ console.log(`Verified ${cells.length} connected cells and all shortest-path rout
 const gems = [39, 61, 269, 483, 509];
 for (const c of [33, 493, 61, ...gems]) if (walls[c]) throw Error('Objective in wall');
 let pc = 33, ec = 493, pf = 0, ef = 0, grace = 90, lives = 3, mask = 0;
+let fc = 61, fd = 2, ff = 0, patrolWait = 0, patrolActive = false;
+const clockwise = [3, 2, 0, 1];
 const inputs = [];
 for (let frame = 0; frame < 20000; frame++) {
   let target = 61, best = Infinity;
@@ -68,13 +70,27 @@ for (let frame = 0; frame < 20000; frame++) {
   inputs.push(dir);
   const pn = pf === 7 && pc !== target ? pc + moves[dir] : pc;
   const en = ef === 15 && !grace && ec !== pc ? ec + moves[routes.get(pc).get(ec)] : ec;
-  if (!grace && (pn === en || (pn === ec && en === pc))) {
+  let fn = fc, fdir = fd;
+  if (patrolActive && ff === 31 && !grace && !patrolWait) {
+    const right = clockwise[fd], back = clockwise[right], left = clockwise[back];
+    fdir = [right, fd, left, back].find(d => walls[fc + moves[d]] === 0);
+    fn = fc + moves[fdir];
+  }
+  const caught = !grace && (pn === en || (pn === ec && en === pc) ||
+    (patrolActive && !patrolWait && (pn === fn || (pn === fc && fn === pc))));
+  if (patrolActive) ff = (ff + 1) % 32;
+  if (patrolWait) patrolWait--;
+  fc = fn; fd = fdir;
+  if (caught) {
     if (--lives === 0) throw Error('Playthrough lost all lives');
     pc = 33; ec = 493; pf = ef = 0; grace = 120;
+    fc = 61; fd = 2; ff = 0; patrolWait = 90;
   } else {
     pc = pn; ec = en; pf = (pf + 1) % 8; ef = (ef + 1) % 16;
     if (grace) grace--;
+    const oldMask = mask;
     gems.forEach((g, i) => { if (pc === g) mask |= 1 << i; });
+    if (mask !== oldMask && !patrolActive) { patrolActive = true; patrolWait = 90; ff = 0; }
     if (mask === 31 && pc === 61) break;
   }
 }

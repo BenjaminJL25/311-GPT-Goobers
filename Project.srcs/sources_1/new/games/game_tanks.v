@@ -1,18 +1,23 @@
-// Tank Duel: P1 WASD + Space, P2 arrows + Enter. Last facing aims gun.
+// Tank Duel: P1 WASD + Space, P2 arrows + Enter. Forward/reverse tank drive, rotating hull, one ricochet per shell.
 module game_tanks(input wire clk,rst,tick,go,input wire [17:0] held,press,
  input wire [9:0] x,y,output reg [15:0] award,metric,
  output reg [1:0] phase,output reg [11:0] rgb);
  reg [9:0] px[0:1],py[0:1];
- reg [1:0] dir[0:1],hp[0:1];
- reg [5:0] cooldown[0:1],flash[0:1];
+ reg [2:0] dir[0:1],turn_cd[0:1];
+ reg [1:0] hp[0:1];
+ reg [8:0] cooldown[0:1];
+ reg [5:0] flash[0:1];
  reg [1:0] queued;
- reg [3:0] active;
+ reg [3:0] active,bounced;
  reg [9:0] bx[0:3],by[0:3];
- reg [1:0] bd[0:3];
+ reg [2:0] bd[0:3],reflected[0:3];
  integer nx[0:1],ny[0:1],sx[0:3],sy[0:3];
- reg [1:0] facing[0:1],damage;
+ reg [2:0] facing[0:1];
+ reg [1:0] damage;
+ reg [3:0] bounce_now;
  reg [3:0] remove;
- integer i,j,enemy,slot;
+ integer i,j,enemy,slot,drive;
+ reg turn_left,turn_right,wall_x,wall_y;
  // Shared geometry for tank, shell, and raster collisions.
  function blocked(input integer xx,yy,r);
  begin
@@ -24,26 +29,42 @@ module game_tanks(input wire clk,rst,tick,go,input wire [17:0] held,press,
    (xx+r>=296&&xx-r<=343&&yy+r>=244&&yy-r<=303);
  end endfunction
  function integer ab(input integer v);begin ab=v<0?-v:v;end endfunction
+ // Eight clockwise headings: E, SE, S, SW, W, NW, N, NE.
+ function integer ux(input [2:0] d);begin
+  case(d) 0:ux=2;1,7:ux=1;3,5:ux=-1;4:ux=-2;default:ux=0;endcase
+ end endfunction
+ function integer uy(input [2:0] d);begin
+  case(d) 2:uy=2;1,3:uy=1;5,7:uy=-1;6:uy=-2;default:uy=0;endcase
+ end endfunction
  always @* begin
-  for(i=0;i<2;i=i+1) begin nx[i]=px[i];ny[i]=py[i];facing[i]=dir[i];end
-  if(held[7]) begin ny[0]=ny[0]-2;facing[0]=0;end
-  else if(held[8]) begin ny[0]=ny[0]+2;facing[0]=1;end
-  else if(held[9]) begin nx[0]=nx[0]-2;facing[0]=2;end
-  else if(held[10]) begin nx[0]=nx[0]+2;facing[0]=3;end
-  if(held[0]) begin ny[1]=ny[1]-2;facing[1]=0;end
-  else if(held[1]) begin ny[1]=ny[1]+2;facing[1]=1;end
-  else if(held[2]) begin nx[1]=nx[1]-2;facing[1]=2;end
-  else if(held[3]) begin nx[1]=nx[1]+2;facing[1]=3;end
+  drive=0;turn_left=0;turn_right=0;
+  for(i=0;i<2;i=i+1) begin
+   nx[i]=px[i];ny[i]=py[i];facing[i]=dir[i];
+   turn_left=held[i==0?9:2];turn_right=held[i==0?10:3];
+   if(turn_cd[i]==0 && turn_left!=turn_right)
+    facing[i]=turn_left?dir[i]-3'd1:dir[i]+3'd1;
+   drive=(held[i==0?7:0]?1:0)-(held[i==0?8:1]?1:0);
+   nx[i]=nx[i]+drive*ux(facing[i]);ny[i]=ny[i]+drive*uy(facing[i]);
+  end
   for(i=0;i<2;i=i+1) if(blocked(nx[i],ny[i],12)) begin nx[i]=px[i];ny[i]=py[i];end
   if(ab(nx[0]-nx[1])<26&&ab(ny[0]-ny[1])<26)
    for(i=0;i<2;i=i+1) begin nx[i]=px[i];ny[i]=py[i];end
-  damage=0;remove=0;
+  damage=0;remove=0;bounce_now=0;wall_x=0;wall_y=0;
   for(i=0;i<4;i=i+1) begin
-   sx[i]=bx[i];sy[i]=by[i];
-   case(bd[i]) 0:sy[i]=sy[i]-6;1:sy[i]=sy[i]+6;2:sx[i]=sx[i]-6;3:sx[i]=sx[i]+6;endcase
+   sx[i]=bx[i]+3*ux(bd[i]);sy[i]=by[i]+3*uy(bd[i]);reflected[i]=bd[i];
    enemy=i<2?1:0;
    if(active[i]) begin
-    if(blocked(sx[i],sy[i],3)) remove[i]=1;
+    if(blocked(sx[i],sy[i],3)) begin
+     if(bounced[i]) remove[i]=1;
+     else begin
+      bounce_now[i]=1;
+      wall_x=blocked(sx[i],by[i],3);wall_y=blocked(bx[i],sy[i],3);
+      if(wall_x) reflected[i]=3'd4-reflected[i];
+      if(wall_y) reflected[i]=3'd0-reflected[i];
+      if(!wall_x&&!wall_y) reflected[i]=bd[i]+3'd4;
+      sx[i]=bx[i];sy[i]=by[i];
+     end
+    end
     else if(ab(sx[i]-nx[enemy])<=15&&ab(sy[i]-ny[enemy])<=15) begin
      remove[i]=1;if(flash[enemy]==0) damage[enemy]=1;
     end
@@ -53,10 +74,10 @@ module game_tanks(input wire clk,rst,tick,go,input wire [17:0] held,press,
  always @(posedge clk) begin
   award<=0;
   if(rst||(go&&phase!=1)) begin
-   phase<=rst?0:1;metric<=0;active<=0;queued<=0;
-   px[0]<=72;py[0]<=274;dir[0]<=3;
-   px[1]<=568;py[1]<=274;dir[1]<=2;
-   for(j=0;j<2;j=j+1) begin hp[j]<=3;cooldown[j]<=0;flash[j]<=0;end
+   phase<=rst?0:1;metric<=0;active<=0;bounced<=0;queued<=0;
+   px[0]<=72;py[0]<=274;dir[0]<=0;
+   px[1]<=568;py[1]<=274;dir[1]<=4;
+   for(j=0;j<2;j=j+1) begin hp[j]<=3;cooldown[j]<=0;flash[j]<=0;turn_cd[j]<=0;end
    for(j=0;j<4;j=j+1) begin bx[j]<=0;by[j]<=0;bd[j]<=0;end
   end else if(phase==1) begin
    if(press[4]) queued[0]<=1;
@@ -64,20 +85,24 @@ module game_tanks(input wire clk,rst,tick,go,input wire [17:0] held,press,
    if(tick) begin
     queued<=0;
     for(j=0;j<4;j=j+1) if(active[j]) begin
-     if(remove[j]) active[j]<=0;else begin bx[j]<=sx[j];by[j]<=sy[j];end
+     if(remove[j]) active[j]<=0;else begin bx[j]<=sx[j];by[j]<=sy[j];
+      if(bounce_now[j]) begin bounced[j]<=1;bd[j]<=reflected[j];end
+     end
     end
     for(j=0;j<2;j=j+1) begin
      px[j]<=nx[j];py[j]<=ny[j];dir[j]<=facing[j];
+     if(turn_cd[j]!=0) turn_cd[j]<=turn_cd[j]-1'b1;
+     else if(facing[j]!=dir[j]) turn_cd[j]<=5;
      if(cooldown[j]!=0) cooldown[j]<=cooldown[j]-1'b1;
      if(flash[j]!=0) flash[j]<=flash[j]-1'b1;
      if(damage[j]) begin hp[j]<=hp[j]-1'b1;flash[j]<=30;end
-     // Each tank owns two shell slots; holding fire repeats at a fixed rate.
+     // Each tank owns two shell slots; 299 intervening frames give exactly 300 frames between shots.
      if((queued[j]||held[j==0?4:5]||press[j==0?4:5])&&cooldown[j]==0) begin
       slot=-1;
       if(!active[j*2]) slot=j*2;
       else if(!active[j*2+1]) slot=j*2+1;
       if(slot>=0) begin
-       active[slot]<=1;bd[slot]<=facing[j];cooldown[j]<=20;
+       active[slot]<=1;bounced[slot]<=0;bd[slot]<=facing[j];cooldown[j]<=299;
        bx[slot]<=nx[j];by[slot]<=ny[j];
       end
      end
@@ -90,25 +115,29 @@ module game_tanks(input wire clk,rst,tick,go,input wire [17:0] held,press,
    end
   end
  end
- integer r,dx,dy;
+ integer r,dx,dy,forward,side,body_size;
  always @* begin
   rgb=(x[5]^y[5])?12'h243:12'h253;
   if(blocked(x,y,0)) rgb=(x[3:0]==0||y[3:0]==0)?12'h899:12'h567;
+  forward=0;side=0;body_size=0;
   for(r=0;r<2;r=r+1) begin
    dx=$signed({1'b0,x})-$signed({1'b0,px[r]});dy=$signed({1'b0,y})-$signed({1'b0,py[r]});
    if(hp[r]!=0&&(flash[r]==0||flash[r][2])) begin
-    if(ab(dx)<=12&&ab(dy)<=12) rgb=12'h112;
-    if(ab(dx)<=9&&ab(dy)<=10) rgb=r==0?12'h3cf:12'hf84;
+    forward=dx*ux(dir[r])+dy*uy(dir[r]);side=-dx*uy(dir[r])+dy*ux(dir[r]);
+    body_size=dir[r][0]?18:24;
+    if(ab(forward)<=body_size&&ab(side)<=body_size) rgb=12'h112;
+    if(ab(forward)<=body_size-3&&ab(side)<=body_size-6) rgb=r==0?12'h3cf:12'hf84;
     if(ab(dx)<=5&&ab(dy)<=5) rgb=r==0?12'h9ef:12'hfc9;
-    if((dir[r]==0&&ab(dx)<=2&&dy>=-17&&dy<=0)||
-       (dir[r]==1&&ab(dx)<=2&&dy<=17&&dy>=0)||
-       (dir[r]==2&&ab(dy)<=2&&dx>=-17&&dx<=0)||
-       (dir[r]==3&&ab(dy)<=2&&dx<=17&&dx>=0)) rgb=12'hddd;
+    if(ab(side)<=3&&forward>=0&&forward<=(dir[r][0]?24:34)) rgb=12'hddd;
    end
   end
   for(r=0;r<4;r=r+1)
    if(active[r]&&ab($signed({1'b0,x})-$signed({1'b0,bx[r]}))<=3&&ab($signed({1'b0,y})-$signed({1'b0,by[r]}))<=3) rgb=r<2?12'h8ff:12'hfc5;
   if(y<128||y>419) rgb=12'h112;
+  if(y>=122&&y<125) begin
+   if(x>=24&&x<84) rgb=cooldown[0]==0?12'h3cf:12'h534;
+   if(x>=544&&x<604) rgb=cooldown[1]==0?12'hf84:12'h534;
+  end
   if(y>=110&&y<120) begin
    if(x>=24&&x<24+hp[0]*24&&x%24<18) rgb=12'h3cf;
    if(x>=544&&x<544+hp[1]*24&&(x-544)%24<18) rgb=12'hf84;
