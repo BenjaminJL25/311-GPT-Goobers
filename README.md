@@ -1,13 +1,13 @@
-# Pixel Arcade V7 — Six games, no gambling
+# Pixel Arcade V7 — Seven games, no gambling
 
 EC311 digital logic project for **Digilent Nexys 4 DDR / Artix-7 XC7A100T**. Original arcade-style raster graphics (not copied commercial sprites). 640x480 VGA, nominal 60 Hz (59.52 Hz), one 100 MHz clock domain, USB-A HOST keyboard via the board's PS/2 bridge, and a shared 16-bit saturating points counter. No wager, betting, or casino modules remain.
 
 ## Quick start
 1. Extract this whole folder. In Vivado's Tcl Console run `source {C:/path/Pixel_Arcade_V7/create_project.tcl}` (use your actual path). The script creates a new project targeting `xc7a100tcsg324-1`, with `arcade_top` as synthesis top.
-2. Run behavioral simulation on `tb_gameplay`, `tb_keyboard`, `tb_uart`, and `tb_points` individually (change Simulation Sources top). These are directed tests, not complete exhaustive coverage. Use Run All.
+2. Run behavioral simulation on `tb_gameplay`, `tb_keyboard`, `tb_uart`, `tb_points`, and `tb_tanks` individually (change Simulation Sources top). These are directed tests, not complete exhaustive coverage. Use Run All.
 3. Synthesize, implement, inspect utilization and timing, and generate bitstream. Do not assume timing is closed until WNS is nonnegative. The renderer is registered but several combinational paths, especially tower targeting, may require pipelining in implementation.
 4. Plug a VGA monitor into VGA and a standard wired USB keyboard into **USB-A HOST J5**. Use the programming micro-USB for Vivado and optionally UART to the PC.
-5. Set switches SW2 SW1 SW0, and press Space/Enter to start a game. Board center button resets the entire arcade including accumulated points. R/Esc restarts the selected game without resetting points; P pauses (except chat, where these are text). Switching starts a fresh game but retains points until global reset or power cycle. 110 and 111 are reserved.
+5. Set switches SW2 SW1 SW0, and press Space/Enter to start a game. Board center button resets the entire arcade including accumulated points. R/Esc restarts the selected game without resetting points; P pauses (except chat, where these are text). Switching starts a fresh game but retains points until global reset or power cycle. 110 selects Tank Duel; 111 is reserved.
 
 | SW2:SW0 | Game | Keys | Points |
 |---|---|---|---|
@@ -17,6 +17,7 @@ EC311 digital logic project for **Digilent Nexys 4 DDR / Artix-7 XC7A100T**. Ori
 | 011 | Sky Hop | Space/Up/W flap, Enter/Space start/retry | 10/pipe |
 | 100 | Run from Verity | WASD/arrows; collect five gems, then reach green exit; smiley pursues via shortest-path lookup | 20/gem, 150 clear |
 | 101 | Arcade Chat | Type letters, digits, space, punctuation; Enter sends; Backspace edits; F1 switches backend; Esc clears | 5 on first reply per session |
+| 110 | Tank Duel | P1: WASD + Space; P2: arrows + Enter; face to aim, hold fire | 100/finished duel |
 
 ### Game details
 **Rift Dodge**: alternating horizontal/vertical warning lanes plus pink homing seekers with pulsing spawn warnings. A second seeker joins from wave 5, and tracking speeds increase from wave 9. Seekers turn gradually and expire after 100 frames; bait them into a turn or use the short dash/invulnerability window. Three HP, hit grace, and 15 waves to win. Inspired by MOBA skillshots, not a League client.
@@ -29,6 +30,8 @@ EC311 digital logic project for **Digilent Nexys 4 DDR / Artix-7 XC7A100T**. Ori
 **Run from Verity**: connected 31x17 maze (992x544 world pixels), with a smooth player-following camera clamped at the map edges. The smiley pursues using a generated shortest-path ROM; player movement takes 8 frames per tile and enemy movement takes 16. Collect all five gems, then return to the upper-right exit, which changes from amber to green. Three lives; gems persist after capture. Escape loops and respawn grace make recovery possible. Inspired by the user's smiley-chase description; not a commercial game recreation.
 
 **Arcade Chat**: standalone rule-based text assistant recognizes FPGA, Verilog, game/score/help, joke, greeting and identity topics. A local classifier is **not a large language model**. The optional UART bridge lets an actual PC-hosted language model answer. This is the supported genuine LLM mode; transformer inference does not run on the FPGA. Prompts are up to 38 characters; replies display up to 120 characters, three lines. The terminal supports basic ASCII (lowercase letters, digits and some punctuation; no shift/case editing).
+
+**Tank Duel**: local two-player 1v1. Blue P1 and orange P2 drive around five solid cover blocks; shots stop on cover and arena borders. Each tank has three health segments, two shell slots, a 20-frame firing cooldown, and 30-frame protection after a hit. The gun follows the last movement direction, including when turning against a wall. Knock out the opponent to win; simultaneous final hits produce a draw. The HUD names the winner, and Space/Enter starts a fresh rematch. P pauses; R/Esc returns to the start screen. Both players share one keyboard, so simultaneous key rollover depends on the keyboard.
 
 ### Optional PC LLM setup
 - Install Python, `pip install pyserial`, and Ollama; install a model suitable for your computer and start Ollama locally. Use the exact installed model name from `ollama list`.
@@ -46,7 +49,7 @@ EC311 digital logic project for **Digilent Nexys 4 DDR / Artix-7 XC7A100T**. Ori
 - `rtl/uart.v`: optional UART; `tools/llm_bridge.py`: optional PC model bridge.
 - `sim/`: behavioral directed testbenches; `tools/check_sources.py`: lightweight offline structure check.
 
-The existing shared platformer uses dedicated P1/P2 inputs; most engines share the same clock, reset, tick, go, held/press, x/y and output ports. The two unused selector codes are available for new games. To add a module, instantiate it in top, wire its award into the score sum, and add the selector case and HUD strings. See docs/GAME_TEMPLATE.v.txt.
+The existing shared platformer uses dedicated P1/P2 inputs; most engines share the same clock, reset, tick, go, held/press, x/y and output ports. Selector code 111 is available for another game. To add a module, instantiate it in top, wire its award into the score sum, and add the selector case and HUD strings. See docs/GAME_TEMPLATE.v.txt.
 
 ## Verification status
 Source-level structural and pin checks are included and executed; Python bridge syntax and BFS routes can be checked without Vivado. No HDL compiler/simulator or physical board was available during this revision. The RTL testbenches have **not been run**, and resource use, timing closure, game balance, animations, and keyboard rollover need real Vivado/board verification. Do not describe this as a proven bitstream until those checks pass. The graphics are original procedural pixel art, not screenshots from the board. The design is a substantially expanded prototype.
@@ -55,3 +58,6 @@ Board pin reference: bundled original user-supplied master XDC (reference only; 
 
 ### Dodge and scrolling-maze verification
 Run `node tools/generate_maze.cjs` to regenerate the maze map, route ROM, and input-driven `Project.sim/tb_maze_playthrough.v`. The generator checks all floor-to-floor routes and models a full winning run with the pursuer active (904 frames, two lives remaining). Run `tb_maze_playthrough` and `tb_dodge_tracking` in an HDL simulator for RTL validation. These new testbenches have not been executed here because no HDL simulator is installed. The larger routing ROM also needs Vivado utilization and timing checks. The older Python maze-reference script describes the original small map; use the Node generator for the current game.
+
+### Tank Duel verification
+`Project.sim/tb_tanks.v` covers movement, a full firing-to-victory sequence, cover, tank collisions, queued fire, rematches, both winners, draws, and one-shot scoring. The shared-score regression also covers selector 110. The project and creation script include the new game. Structural checks passed; these HDL tests and FPGA synthesis/timing still need to be run in Vivado (no HDL simulator is installed in this environment).
