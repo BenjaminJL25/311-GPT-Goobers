@@ -11,7 +11,7 @@ EC311 digital logic project for **Digilent Nexys 4 DDR / Artix-7 XC7A100T**. Ori
 
 | SW2:SW0 | Game | Keys | Points |
 |---|---|---|---|
-| 000 | Rift Dodge | WASD/arrows move, Space/E dash, avoid telegraphed projectiles; 3 HP, 15 waves | 10/wave; 100 final wave |
+| 000 | Rift Dodge | WASD/arrows move, Space/E dash, avoid lane shots and homing seekers; 3 HP, 15 waves | 10/wave; 100 final wave |
 | 001 | Elemental Duo | A/D/W blue; arrows or board left/right/up orange; collect all 3 gems and reach door together | 10/gem; 50 early level clear; 100 final level clear |
 | 010 | Balloon Bastion | 1–8 or left/right select pad; B/Z build ($40); U upgrade ($35); X/Enter start wave | 5/pop, 50 ordinary wave clear, 200 final wave |
 | 011 | Sky Hop | Space/Up/W flap, Enter/Space start/retry | 10/pipe |
@@ -19,14 +19,14 @@ EC311 digital logic project for **Digilent Nexys 4 DDR / Artix-7 XC7A100T**. Ori
 | 101 | Arcade Chat | Type letters, digits, space, punctuation; Enter sends; Backspace edits; F1 switches backend; Esc clears | 5 on first reply per session |
 
 ### Game details
-**Rift Dodge**: alternating horizontal/vertical warning lanes, moving projectile pairs, increasing difficulty, short dash/invulnerability window and cooldown, hit flash and health bar. Inspired by MOBA skillshots, not a League client.
+**Rift Dodge**: alternating horizontal/vertical warning lanes plus pink homing seekers with pulsing spawn warnings. A second seeker joins from wave 5, and tracking speeds increase from wave 9. Seekers turn gradually and expire after 100 frames; bait them into a turn or use the short dash/invulnerability window. Three HP, hit grace, and 15 waves to win. Inspired by MOBA skillshots, not a League client.
 **Elemental Duo**: three handcrafted levels, one-way platforms, gravity and jump momentum, five shared lives, water/lava affinity, blue-only/orange-only and shared gold gems. Both players must reach the exit after all three gems. The water/lava pools are colored and animated. The board buttons can supplement a keyboard with limited simultaneous key rollover. No separate cooperative pressure-plate mechanic yet.
 
 **Balloon Bastion**: solo tower defense inspired by Bloons. Eight numbered tower pads, six progressively harder waves, six concurrent enemies, three tower tiers, attack cooldowns, health bars, track and selection highlights. Start with 120 local build cash, 20 lives. Build/upgrade between waves. Popping gives $12 per enemy and clearing ordinary waves grants $60. Local cash is separate from persistent points. No online PvP or enemy-sending mechanic. The final wave is winnable only with enough defenses; tuning is not empirically validated.
 
 **Sky Hop**: 16x fixed-point bird height, gravity and flap velocity, three repeating pipes, increasing scroll speed, scoring once per pipe, original pixel bird and background.
 
-**Run from Verity**: fixed 15x9 maze, shortest path lookup (generated BFS ROM) for smiley, 8-frame player interpolation and 16-frame enemy interpolation, five gems and a locked exit, three lives. Clear the gems and reach the upper-right exit. Inspired by the user's smiley-chase description; not a commercial game recreation.
+**Run from Verity**: connected 31x17 maze (992x544 world pixels), with a smooth player-following camera clamped at the map edges. The smiley pursues using a generated shortest-path ROM; player movement takes 8 frames per tile and enemy movement takes 16. Collect all five gems, then return to the upper-right exit, which changes from amber to green. Three lives; gems persist after capture. Escape loops and respawn grace make recovery possible. Inspired by the user's smiley-chase description; not a commercial game recreation.
 
 **Arcade Chat**: standalone rule-based text assistant recognizes FPGA, Verilog, game/score/help, joke, greeting and identity topics. A local classifier is **not a large language model**. The optional UART bridge lets an actual PC-hosted language model answer. This is the supported genuine LLM mode; transformer inference does not run on the FPGA. Prompts are up to 38 characters; replies display up to 120 characters, three lines. The terminal supports basic ASCII (lowercase letters, digits and some punctuation; no shift/case editing).
 
@@ -52,3 +52,6 @@ The existing shared platformer uses dedicated P1/P2 inputs; most engines share t
 Source-level structural and pin checks are included and executed; Python bridge syntax and BFS routes can be checked without Vivado. No HDL compiler/simulator or physical board was available during this revision. The RTL testbenches have **not been run**, and resource use, timing closure, game balance, animations, and keyboard rollover need real Vivado/board verification. Do not describe this as a proven bitstream until those checks pass. The graphics are original procedural pixel art, not screenshots from the board. The design is a substantially expanded prototype.
 
 Board pin reference: bundled original user-supplied master XDC (reference only; import only constraints/nexys4_ddr_arcade.xdc).
+
+### Dodge and scrolling-maze verification
+Run `node tools/generate_maze.cjs` to regenerate the maze map, route ROM, and input-driven `Project.sim/tb_maze_playthrough.v`. The generator checks all floor-to-floor routes and models a full winning run with the pursuer active (904 frames, two lives remaining). Run `tb_maze_playthrough` and `tb_dodge_tracking` in an HDL simulator for RTL validation. These new testbenches have not been executed here because no HDL simulator is installed. The larger routing ROM also needs Vivado utilization and timing checks. The older Python maze-reference script describes the original small map; use the Node generator for the current game.

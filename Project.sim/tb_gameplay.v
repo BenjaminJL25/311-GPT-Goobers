@@ -21,7 +21,7 @@ module tb_gameplay;
   char_in(8'd98);if(t.level[0]!==1||t.money!==80)$fatal(1,"tower build failed");
   char_in(8'd117);if(t.level[0]!==2||t.money!==45)$fatal(1,"upgrade failed");
   @(negedge clk);press[12]=1;@(negedge clk);press=0;frame;if(!t.wave_running||t.hp[0]==0)$fatal(1,"wave spawn failed");
-  held[3]=1;repeat(8) frame;held=0;if(m.pc==17)$fatal(1,"maze move failed");
+  held[1]=1;repeat(8) frame;held=0;if(m.pc==33)$fatal(1,"maze move failed");
   // Directed state injection tests the event and award path, not full gameplay.
   @(negedge clk);f.pipe_x[0]=60;f.gap[0]=250;f.passed=0;f.by=4000;f.v=0;frame;
   if(fa!==10||fm!==1)$fatal(1,"pipe scoring failed");

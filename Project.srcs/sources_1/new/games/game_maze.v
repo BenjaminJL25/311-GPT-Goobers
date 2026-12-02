@@ -1,15 +1,15 @@
-// Run from Verity: fixed maze, BFS next-hop ROM, animated smiley pursuer.
+// Run from Verity: scrolling 31x17 maze, BFS next-hop ROM, animated smiley pursuer.
 module game_maze(input wire clk,rst,tick,go,input wire [17:0] held,press,
  input wire [9:0] x,y,output reg [15:0] award,metric,output reg [1:0] phase,output reg [11:0] rgb);
- localparam [143:0] WALL=144'hffffc001d77dd101ddddc441f77fc101ffff;
- reg [7:0] pc,ec,oldp,olde;reg [3:0] pf,ef;reg [4:0] coins;reg [2:0] lives;reg [7:0] anim,grace;
+ localparam [543:0] WALL=544'hffffffffc0010101dd5dddddc0401111ddddd555d1114451d5555dddc4450105ddddddd5c1041111ddd5d55dc1014441dd5d5dddd0450405ddddd5d5c1001015ffffffff;
+ reg [9:0] pc,ec,oldp,olde;reg [3:0] pf,ef;reg [4:0] coins;reg [2:0] lives;reg [7:0] anim,grace;
  wire [1:0] route;maze_routes nav(.clk(clk),.target(pc),.source(ec),.direction(route));
- function [7:0] next_cell(input [7:0] c,input [1:0] d);reg [7:0] n;begin
-  case(d) 0:n=c-16;1:n=c+16;2:n=c-1;default:n=c+1;endcase
-  if(n<144 && !WALL[n]) next_cell=n;else next_cell=c;
+ function [9:0] next_cell(input [9:0] c,input [1:0] d);reg [9:0] n;begin
+  case(d) 0:n=c-32;1:n=c+32;2:n=c-1;default:n=c+1;endcase
+  if(n<544 && !WALL[n]) next_cell=n;else next_cell=c;
  end endfunction
- function [7:0] coin_pos(input integer i);begin case(i) 0:coin_pos=19;1:coin_pos=27;2:coin_pos=83;3:coin_pos=117;4:coin_pos=109; default:coin_pos=0;endcase end endfunction
- reg [7:0] pn,en;reg [4:0] pickups;integer i,earned;
+ function [9:0] coin_pos(input integer i);begin case(i) 0:coin_pos=39;1:coin_pos=61;2:coin_pos=269;3:coin_pos=483;4:coin_pos=509; default:coin_pos=0;endcase end endfunction
+ reg [9:0] pn,en;reg [4:0] pickups;integer i,earned;
  always @* begin
   pn=pc;en=ec;pickups=0;earned=0;
   if(pf==7) begin
@@ -23,8 +23,8 @@ module game_maze(input wire clk,rst,tick,go,input wire [17:0] held,press,
  end
  always @(posedge clk) begin
   award<=0;
-  if(rst) begin phase<=0;pc<=17;oldp<=17;ec<=125;olde<=125;pf<=0;ef<=0;coins<=0;lives<=3;anim<=0;grace<=90;metric<=0;end
-  else if(go&&phase!=1) begin phase<=1;pc<=17;oldp<=17;ec<=125;olde<=125;pf<=0;ef<=0;coins<=0;lives<=3;grace<=90;metric<=0;end
+  if(rst) begin phase<=0;pc<=33;oldp<=33;ec<=493;olde<=493;pf<=0;ef<=0;coins<=0;lives<=3;anim<=0;grace<=90;metric<=0;end
+  else if(go&&phase!=1) begin phase<=1;pc<=33;oldp<=33;ec<=493;olde<=493;pf<=0;ef<=0;coins<=0;lives<=3;anim<=0;grace<=90;metric<=0;end
   else if(tick&&phase==1) begin
    anim<=anim+1'b1;pf<=pf==7?0:pf+1'b1;ef<=ef+1'b1;
    if(grace!=0) grace<=grace-1'b1;
@@ -32,30 +32,35 @@ module game_maze(input wire clk,rst,tick,go,input wire [17:0] held,press,
    if(ef==15) begin olde<=ec;ec<=en;end
    if(grace==0&&(pn==en||(pn==ec&&en==pc))) begin
     if(lives==1) begin phase<=3;lives<=0;end
-    else begin lives<=lives-1'b1;pc<=17;oldp<=17;ec<=125;olde<=125;pf<=0;ef<=0;grace<=120;end
+    else begin lives<=lives-1'b1;pc<=33;oldp<=33;ec<=493;olde<=493;pf<=0;ef<=0;grace<=120;end
    end else begin
     if(earned!=0) begin coins<=coins|pickups;metric<=metric+earned;award<=earned*20;end
-    if((coins|pickups)==5'b11111 && pn==29) begin phase<=2;award<=150+earned*20;end
+    if((coins|pickups)==5'b11111 && pn==61) begin phase<=2;award<=150+earned*20;end
    end
   end
  end
  function integer ab(input integer n);begin ab=n<0?-n:n;end endfunction
- integer cx,cy,ex,ey,dx,dy,k,tile,tx,ty,opx,opy,oex,oey,ptx,pty,etx,ety;
+ integer cx,cy,ex,ey,dx,dy,k,tile,tx,ty,opx,opy,oex,oey,ptx,pty,etx,ety,camx,camy,wx,wy;
  always @* begin
-  opx=oldp[3:0]*32+80;opy=oldp[7:4]*32+144;
-  oex=olde[3:0]*32+80;oey=olde[7:4]*32+144;
-  ptx=pc[3:0]*32+80;pty=pc[7:4]*32+144;etx=ec[3:0]*32+80;ety=ec[7:4]*32+144;
+  opx=oldp[4:0]*32+16;opy=oldp[9:5]*32+16;
+  oex=olde[4:0]*32+16;oey=olde[9:5]*32+16;
+  ptx=pc[4:0]*32+16;pty=pc[9:5]*32+16;etx=ec[4:0]*32+16;ety=ec[9:5]*32+16;
   cx=ptx>opx?opx+pf*4:ptx<opx?opx-pf*4:opx;cy=pty>opy?opy+pf*4:pty<opy?opy-pf*4:opy;
   ex=etx>oex?oex+ef*2:etx<oex?oex-ef*2:oex;ey=ety>oey?oey+ef*2:ety<oey?oey-ef*2:oey;
+  camx=cx-320;camy=cy-152;
+  if(camx<0) camx=0;if(camx>352) camx=352;
+  if(camy<0) camy=0;if(camy>240) camy=240;
+  cx=cx-camx;cy=cy-camy+120;ex=ex-camx;ey=ey-camy+120;
+  wx=x+camx;wy=$signed({1'b0,y})-120+camy;
   rgb=12'h112;tile=0;tx=0;ty=0;
-  if(x>=64&&x<544&&y>=128&&y<416) begin
-   tile=((y>>5)-4)*16+(x>>5)-2;
-   if(WALL[tile]) begin rgb=12'h456;if(x[4:0]<3||y[4:0]<3) rgb=12'h789;else if(x[4:0]>28||y[4:0]>28) rgb=12'h234;end
-   else rgb=(x[4]^y[4])?12'h123:12'h134;
-   if(tile==29&&coins==31) rgb=(x[4]^y[4])?12'h2a7:12'h1c6;
+  if(x<640&&y>=120&&y<424) begin
+   tile=(wy>>5)*32+(wx>>5);
+   if(WALL[tile]) begin rgb=12'h456;if(wx[4:0]<3||wy[4:0]<3) rgb=12'h789;else if(wx[4:0]>28||wy[4:0]>28) rgb=12'h234;end
+   else rgb=(wx[4]^wy[4])?12'h123:12'h134;
+   if(tile==61) rgb=coins==31?12'h2d7:12'h853;
   end
   for(k=0;k<5;k=k+1) begin
-   tx=(coin_pos(k)&15)*32+80;ty=(coin_pos(k)>>4)*32+144;
+   tx=(coin_pos(k)&31)*32+16-camx;ty=(coin_pos(k)>>5)*32+16-camy+120;
    if(!coins[k]&&ab($signed({1'b0,x})-tx)+ab($signed({1'b0,y})-ty)<9) rgb=anim[3]?12'hff8:12'hfc3;
   end
   dx=$signed({1'b0,x})-cx;dy=$signed({1'b0,y})-cy;
@@ -66,7 +71,8 @@ module game_maze(input wire clk,rst,tick,go,input wire [17:0] held,press,
    rgb=12'hfd3;if((dx==-5||dx==5)&&dy>=-6&&dy<=-2) rgb=12'h322;
    if((ab(dx)<8&&dy==6)||(ab(dx)==7&&dy>=2&&dy<=5)) rgb=12'h322;
   end
-  if(x>=565&&x<620&&y>=145&&y<145+lives*24&&y[2:0]<5) rgb=12'hf57;
-  if(x>=565&&x<620&&y>=255&&y<255+metric*18&&y[2:0]<5) rgb=12'hfd4;
+  if(y<120||y>=424) rgb=12'h112;
+  if(x>=20&&x<20+lives*24&&y>=112&&y<118) rgb=12'hf57;
+  if(x>=500&&x<500+metric*24&&y>=112&&y<118) rgb=12'hfd4;
  end
 endmodule
