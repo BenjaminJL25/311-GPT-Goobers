@@ -1,0 +1,46 @@
+#-----------------------------------------------------------
+# Vivado v2024.1 (64-bit)
+# SW Build 5076996 on Wed May 22 18:37:14 MDT 2024
+# IP Build 5075265 on Wed May 22 21:45:21 MDT 2024
+# SharedData Build 5076995 on Wed May 22 18:29:18 MDT 2024
+# Start of session at: Tue Dec  1 22:37:11 2026
+# Process ID: 23064
+# Current directory: C:/Users/BLIN29/311-GPT-Goobers
+# Command line: vivado.exe -gui_launcher_event rodinguilauncherevent19836 C:\Users\BLIN29\311-GPT-Goobers\Project.xpr
+# Log file: C:/Users/BLIN29/311-GPT-Goobers/vivado.log
+# Journal file: C:/Users/BLIN29/311-GPT-Goobers\vivado.jou
+# Running On        :ECE-PHO115-11
+# Platform          :Windows Server 2016 or Windows 10
+# Operating System  :19045
+# Processor Detail  :12th Gen Intel(R) Core(TM) i7-12700K
+# CPU Frequency     :3610 MHz
+# CPU Physical cores:12
+# CPU Logical cores :20
+# Host memory       :16853 MB
+# Swap memory       :4634 MB
+# Total Virtual     :21488 MB
+# Available Virtual :8443 MB
+#-----------------------------------------------------------
+start_guioopen_project C:/Users/BLIN29/311-GPT-Goobers/Project.xpruupdate_compile_order -fileset sources_1
+update_compile_order -fileset sim_1
+add_files {C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/elemental_rooms.v C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_chat.v C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/vga_timing.v C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/uart.v C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/font8.v C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/arcade_top.v C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/maze_routes.v C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_elements.v C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_maze.v C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/ps2_keyboard.v C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/binary_bcd.v C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/text_line.v C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_dodge.v C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_tanks.v C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_tower.v C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_flappy.v}
+update_compile_order -fileset sources_1
+reset_run synth_1
+launch_runs impl_1 -to_step write_bitstream -jobs 10
+wait_on_run impl_1
+open_hw_manager
+connect_hw_server -allow_non_jtag
+open_hw_target
+set_property PROGRAM.FILE {C:/Users/BLIN29/311-GPT-Goobers/Project.runs/impl_1/arcade_top.bit} [get_hw_devices xc7a100t_0]
+current_hw_device [get_hw_devices xc7a100t_0]
+refresh_hw_device -update_hw_probes false [lindex [get_hw_devices xc7a100t_0] 0]
+set_property PROBES.FILE {} [get_hw_devices xc7a100t_0]
+set_property FULL_PROBES.FILE {} [get_hw_devices xc7a100t_0]
+set_property PROGRAM.FILE {C:/Users/BLIN29/311-GPT-Goobers/Project.runs/impl_1/arcade_top.bit} [get_hw_devices xc7a100t_0]
+program_hw_devices [get_hw_devices xc7a100t_0]
+refresh_hw_device [lindex [get_hw_devices xc7a100t_0] 0]
+set_property PROBES.FILE {} [get_hw_devices xc7a100t_0]
+set_property FULL_PROBES.FILE {} [get_hw_devices xc7a100t_0]
+set_property PROGRAM.FILE {C:/Users/BLIN29/311-GPT-Goobers/Project.runs/impl_1/arcade_top.bit} [get_hw_devices xc7a100t_0]
+program_hw_devices [get_hw_devices xc7a100t_0]
+refresh_hw_device [lindex [get_hw_devices xc7a100t_0] 0]

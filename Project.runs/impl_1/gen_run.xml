@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<GenRun Id="impl_1" LaunchPart="xc7a100tcsg324-1" LaunchTime="1796182683">
+<GenRun Id="impl_1" LaunchPart="xc7a100tcsg324-1" LaunchTime="1796257310">
   <File Type="ROUTE-PWR" Name="arcade_top_power_routed.rpt"/>
   <File Type="PA-TCL" Name="arcade_top.tcl"/>
   <File Type="ROUTE-PWR-SUM" Name="arcade_top_power_summary_routed.pb"/>
@@ -114,6 +114,13 @@
         <Attr Name="UsedIn" Val="simulation"/>
       </FileInfo>
     </File>
+    <File Path="$PSRCDIR/sources_1/new/games/game_dash.v">
+      <FileInfo>
+        <Attr Name="UsedIn" Val="synthesis"/>
+        <Attr Name="UsedIn" Val="implementation"/>
+        <Attr Name="UsedIn" Val="simulation"/>
+      </FileInfo>
+    </File>
     <File Path="$PSRCDIR/sources_1/new/games/game_dodge.v">
       <FileInfo>
         <Attr Name="UsedIn" Val="synthesis"/>
@@ -136,6 +143,13 @@
       </FileInfo>
     </File>
     <File Path="$PSRCDIR/sources_1/new/games/game_maze.v">
+      <FileInfo>
+        <Attr Name="UsedIn" Val="synthesis"/>
+        <Attr Name="UsedIn" Val="implementation"/>
+        <Attr Name="UsedIn" Val="simulation"/>
+      </FileInfo>
+    </File>
+    <File Path="$PSRCDIR/sources_1/new/games/game_morse.v">
       <FileInfo>
         <Attr Name="UsedIn" Val="synthesis"/>
         <Attr Name="UsedIn" Val="implementation"/>

@@ -75,10 +75,12 @@ read_verilog -library xil_defaultlib {
   C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/elemental_rooms.v
   C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/font8.v
   C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_chat.v
+  C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_dash.v
   C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_dodge.v
   C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_elements.v
   C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_flappy.v
   C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_maze.v
+  C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_morse.v
   C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_tanks.v
   C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_tower.v
   C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/maze_routes.v
