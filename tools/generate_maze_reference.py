@@ -1,6 +1,6 @@
 from pathlib import Path
 import random,collections
-p=Path(__file__).resolve().parents[1]/'rtl/games'; w,h=15,9; r=random.Random(33)
+p=Path(__file__).resolve().parents[1]/'Project.srcs/sources_1/new/games'; w,h=15,9; r=random.Random(33)
 m=[[1]*w for _ in range(h)]
 def carve(x,y):
  m[y][x]=0
