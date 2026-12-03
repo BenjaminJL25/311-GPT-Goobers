@@ -42,12 +42,17 @@ module tb_tanks;
   repeat(299) frame;
   if(d.cooldown[0]!==0||d.active!==0) $fatal(1,"shot fired before five seconds");
   frame;if(d.cooldown[0]!==299||!d.active[0]) $fatal(1,"reload completion");
-  // Boundary ricochet keeps the shell alive, then the next wall removes it.
+  // Boundary ricochet keeps the shell alive, the fifth wall impact removes it.
   start;
   @(negedge clk);d.bx[0]=618;d.by[0]=150;d.bd[0]=0;d.active=1;
   frame;if(!d.active[0]||!d.bounced[0]||d.bd[0]!==4) $fatal(1,"first ricochet");
+  repeat(3) begin
+   @(negedge clk);d.bx[0]=618;d.bd[0]=0;
+   frame;if(!d.active[0]) $fatal(1,"shell removed before four bounces");
+  end
+  if(d.bounced[0]!==4) $fatal(1,"four bounce count");
   @(negedge clk);d.bx[0]=20;
-  frame;if(d.active[0]) $fatal(1,"second impact must remove shell");
+  frame;if(d.active[0]) $fatal(1,"fifth impact must remove shell");
   // A diagonal shell reflects only the component normal to a flat wall.
   start;
   @(negedge clk);d.bx[0]=619;d.by[0]=150;d.bd[0]=1;d.active=1;

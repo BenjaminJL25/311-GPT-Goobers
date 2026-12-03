@@ -1,4 +1,4 @@
-// Tank Duel: P1 WASD + Space, P2 arrows + Enter. Forward/reverse tank drive, rotating hull, one ricochet per shell.
+// Tank Duel: P1 WASD + Space, P2 arrows + Enter. Forward/reverse tank drive, rotating hull, four ricochets per shell.
 module game_tanks(input wire clk,rst,tick,go,input wire [17:0] held,press,
  input wire [9:0] x,y,output reg [15:0] award,metric,
  output reg [1:0] phase,output reg [11:0] rgb);
@@ -8,7 +8,7 @@ module game_tanks(input wire clk,rst,tick,go,input wire [17:0] held,press,
  reg [8:0] cooldown[0:1];
  reg [5:0] flash[0:1];
  reg [1:0] queued;
- reg [3:0] active,bounced;
+ reg [3:0] active;reg [2:0] bounced[0:3];
  reg [9:0] bx[0:3],by[0:3];
  reg [2:0] bd[0:3],reflected[0:3];
  integer nx[0:1],ny[0:1],sx[0:3],sy[0:3];
@@ -55,7 +55,7 @@ module game_tanks(input wire clk,rst,tick,go,input wire [17:0] held,press,
    enemy=i<2?1:0;
    if(active[i]) begin
     if(blocked(sx[i],sy[i],3)) begin
-     if(bounced[i]) remove[i]=1;
+     if(bounced[i]==4) remove[i]=1;
      else begin
       bounce_now[i]=1;
       wall_x=blocked(sx[i],by[i],3);wall_y=blocked(bx[i],sy[i],3);
@@ -74,11 +74,11 @@ module game_tanks(input wire clk,rst,tick,go,input wire [17:0] held,press,
  always @(posedge clk) begin
   award<=0;
   if(rst||(go&&phase!=1)) begin
-   phase<=rst?0:1;metric<=0;active<=0;bounced<=0;queued<=0;
+   phase<=rst?0:1;metric<=0;active<=0;queued<=0;
    px[0]<=72;py[0]<=274;dir[0]<=0;
    px[1]<=568;py[1]<=274;dir[1]<=4;
    for(j=0;j<2;j=j+1) begin hp[j]<=3;cooldown[j]<=0;flash[j]<=0;turn_cd[j]<=0;end
-   for(j=0;j<4;j=j+1) begin bx[j]<=0;by[j]<=0;bd[j]<=0;end
+   for(j=0;j<4;j=j+1) begin bx[j]<=0;by[j]<=0;bd[j]<=0;bounced[j]<=0;end
   end else if(phase==1) begin
    if(press[4]) queued[0]<=1;
    if(press[5]) queued[1]<=1;
@@ -86,7 +86,7 @@ module game_tanks(input wire clk,rst,tick,go,input wire [17:0] held,press,
     queued<=0;
     for(j=0;j<4;j=j+1) if(active[j]) begin
      if(remove[j]) active[j]<=0;else begin bx[j]<=sx[j];by[j]<=sy[j];
-      if(bounce_now[j]) begin bounced[j]<=1;bd[j]<=reflected[j];end
+      if(bounce_now[j]) begin bounced[j]<=bounced[j]+1'b1;bd[j]<=reflected[j];end
      end
     end
     for(j=0;j<2;j=j+1) begin

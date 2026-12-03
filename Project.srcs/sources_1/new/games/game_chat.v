@@ -5,7 +5,7 @@ module game_chat(input wire clk,rst,tick,input wire [7:0] ascii,input wire ascii
  input wire [9:0] x,y, output reg [15:0] award,metric,output reg [1:0] phase,output reg [11:0] rgb);
  localparam [959:0] HELLO_TEXT="Hello! I am the local arcade assistant. Ask about FPGA, games, controls, or a   joke. F1 enables PC LLM mode.           ";
  localparam [959:0] FPGA_TEXT="An FPGA runs parallel digital logic.    This arcade uses Verilog, VGA and a PS/2keyboard.                               ";
- localparam [959:0] GAME_TEXT="Switches 0-5 choose games. Space starts.Points carry between games until reset.                                         ";
+ localparam [959:0] GAME_TEXT="SW3-SW0 select 0-8. Space starts games.   Mode 8 is Morse Lab. Points carry over.                                       ";
  localparam [959:0] JOKE_TEXT="Why did the flip-flop go to therapy? It had trouble committing to a stable      state.                                  ";
  localparam [959:0] WHO_TEXT="I am a rule-based FPGA chatbot, not an  LLM. Press F1 for a real model on a PC.                                         ";
  localparam [959:0] OTHER_TEXT="Try hello, FPGA, game, score or joke. F1enables the optional PC language model.                                         ";
