@@ -1,8 +1,8 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
 ---------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2024.1 (win64) Build 5076996 Wed May 22 18:37:14 MDT 2024
-| Date         : Mon Nov 30 19:39:48 2026
-| Host         : ECE-PHO115-12 running 64-bit major release  (build 9200)
+| Date         : Tue Dec  1 22:43:27 2026
+| Host         : ECE-PHO115-11 running 64-bit major release  (build 9200)
 | Command      : report_utilization -file arcade_top_utilization_synth.rpt -pb arcade_top_utilization_synth.pb
 | Design       : arcade_top
 | Device       : xc7a100tcsg324-1
@@ -31,14 +31,14 @@ Table of Contents
 +-------------------------+-------+-------+------------+-----------+-------+
 |        Site Type        |  Used | Fixed | Prohibited | Available | Util% |
 +-------------------------+-------+-------+------------+-----------+-------+
-| Slice LUTs*             | 19714 |     0 |          0 |     63400 | 31.09 |
-|   LUT as Logic          | 19714 |     0 |          0 |     63400 | 31.09 |
+| Slice LUTs*             | 40598 |     0 |          0 |     63400 | 64.03 |
+|   LUT as Logic          | 40598 |     0 |          0 |     63400 | 64.03 |
 |   LUT as Memory         |     0 |     0 |          0 |     19000 |  0.00 |
-| Slice Registers         |  2798 |     0 |          0 |    126800 |  2.21 |
-|   Register as Flip Flop |  2798 |     0 |          0 |    126800 |  2.21 |
+| Slice Registers         |  5592 |     0 |          0 |    126800 |  4.41 |
+|   Register as Flip Flop |  5592 |     0 |          0 |    126800 |  4.41 |
 |   Register as Latch     |     0 |     0 |          0 |    126800 |  0.00 |
-| F7 Muxes                |   413 |     0 |          0 |     31700 |  1.30 |
-| F8 Muxes                |   128 |     0 |          0 |     15850 |  0.81 |
+| F7 Muxes                |   698 |     0 |          0 |     31700 |  2.20 |
+| F8 Muxes                |   124 |     0 |          0 |     15850 |  0.78 |
 +-------------------------+-------+-------+------------+-----------+-------+
 * Warning! The Final LUT count, after physical optimizations and full implementation, is typically lower. Run opt_design after synthesis, if not already completed, for a more realistic count.
 Warning! LUT value is adjusted to account for LUT combining.
@@ -59,8 +59,8 @@ Warning! For any ECO changes, please run place_design if there are unplaced inst
 | 0     |          Yes |           - |            - |
 | 0     |          Yes |           - |          Set |
 | 0     |          Yes |           - |        Reset |
-| 553   |          Yes |         Set |            - |
-| 2245  |          Yes |       Reset |            - |
+| 585   |          Yes |         Set |            - |
+| 5007  |          Yes |       Reset |            - |
 +-------+--------------+-------------+--------------+
 
 
@@ -147,25 +147,25 @@ Warning! For any ECO changes, please run place_design if there are unplaced inst
 7. Primitives
 -------------
 
-+----------+------+---------------------+
-| Ref Name | Used | Functional Category |
-+----------+------+---------------------+
-| LUT6     | 7318 |                 LUT |
-| LUT2     | 5742 |                 LUT |
-| LUT4     | 3435 |                 LUT |
-| CARRY4   | 3039 |          CarryLogic |
-| LUT3     | 2902 |                 LUT |
-| LUT5     | 2802 |                 LUT |
-| FDRE     | 2245 |        Flop & Latch |
-| LUT1     | 1966 |                 LUT |
-| FDSE     |  553 |        Flop & Latch |
-| MUXF7    |  413 |               MuxFx |
-| MUXF8    |  128 |               MuxFx |
-| OBUF     |   23 |                  IO |
-| IBUF     |   11 |                  IO |
-| DSP48E1  |    5 |    Block Arithmetic |
-| BUFG     |    1 |               Clock |
-+----------+------+---------------------+
++----------+-------+---------------------+
+| Ref Name |  Used | Functional Category |
++----------+-------+---------------------+
+| LUT2     | 13507 |                 LUT |
+| LUT6     | 12351 |                 LUT |
+| LUT3     |  7052 |                 LUT |
+| CARRY4   |  6562 |          CarryLogic |
+| LUT4     |  6038 |                 LUT |
+| LUT5     |  5294 |                 LUT |
+| LUT1     |  5236 |                 LUT |
+| FDRE     |  5007 |        Flop & Latch |
+| MUXF7    |   698 |               MuxFx |
+| FDSE     |   585 |        Flop & Latch |
+| MUXF8    |   124 |               MuxFx |
+| OBUF     |    23 |                  IO |
+| IBUF     |    11 |                  IO |
+| DSP48E1  |     5 |    Block Arithmetic |
+| BUFG     |     1 |               Clock |
++----------+-------+---------------------+
 
 
 8. Black Boxes

@@ -25,7 +25,7 @@ else
 fi
 export LD_LIBRARY_PATH
 
-HD_PWD='C:/Users/ewyu/Desktop/EC311 Final Project/311-GPT-Goobers/Project.runs/impl_1'
+HD_PWD='C:/Users/BLIN29/311-GPT-Goobers/Project.runs/impl_1'
 cd "$HD_PWD"
 
 HD_LOG=runme.log
@@ -42,7 +42,7 @@ EAStep()
 }
 
 # pre-commands:
-/bin/touch .write_bitstream.begin.rst
+/bin/touch .init_design.begin.rst
 EAStep vivado -log arcade_top.vdi -applog -m64 -product Vivado -messageDb vivado.pb -mode batch -source arcade_top.tcl -notrace
 
 

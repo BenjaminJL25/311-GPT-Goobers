@@ -4,7 +4,7 @@
 
 set TIME_start [clock seconds] 
 namespace eval ::optrace {
-  variable script "C:/Users/ewyu/Desktop/EC311 Final Project/311-GPT-Goobers/Project.runs/synth_1/arcade_top.tcl"
+  variable script "C:/Users/BLIN29/311-GPT-Goobers/Project.runs/synth_1/arcade_top.tcl"
   variable category "vivado_synth"
 }
 
@@ -62,29 +62,31 @@ create_project -in_memory -part xc7a100tcsg324-1
 set_param project.singleFileAddWarning.threshold 0
 set_param project.compositeFile.enableAutoGeneration 0
 set_param synth.vivado.isSynthRun true
-set_property webtalk.parent_dir {C:/Users/ewyu/Desktop/EC311 Final Project/311-GPT-Goobers/Project.cache/wt} [current_project]
-set_property parent.project_path {C:/Users/ewyu/Desktop/EC311 Final Project/311-GPT-Goobers/Project.xpr} [current_project]
+set_property webtalk.parent_dir C:/Users/BLIN29/311-GPT-Goobers/Project.cache/wt [current_project]
+set_property parent.project_path C:/Users/BLIN29/311-GPT-Goobers/Project.xpr [current_project]
 set_property default_lib xil_defaultlib [current_project]
 set_property target_language Verilog [current_project]
-set_property ip_output_repo {c:/Users/ewyu/Desktop/EC311 Final Project/311-GPT-Goobers/Project.cache/ip} [current_project]
+set_property ip_output_repo c:/Users/BLIN29/311-GPT-Goobers/Project.cache/ip [current_project]
 set_property ip_cache_permissions {read write} [current_project]
 OPTRACE "Creating in-memory project" END { }
 OPTRACE "Adding files" START { }
 read_verilog -library xil_defaultlib {
-  {C:/Users/ewyu/Desktop/EC311 Final Project/311-GPT-Goobers/Project.srcs/sources_1/new/binary_bcd.v}
-  {C:/Users/ewyu/Desktop/EC311 Final Project/311-GPT-Goobers/Project.srcs/sources_1/new/font8.v}
-  {C:/Users/ewyu/Desktop/EC311 Final Project/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_chat.v}
-  {C:/Users/ewyu/Desktop/EC311 Final Project/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_dodge.v}
-  {C:/Users/ewyu/Desktop/EC311 Final Project/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_elements.v}
-  {C:/Users/ewyu/Desktop/EC311 Final Project/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_flappy.v}
-  {C:/Users/ewyu/Desktop/EC311 Final Project/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_maze.v}
-  {C:/Users/ewyu/Desktop/EC311 Final Project/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_tower.v}
-  {C:/Users/ewyu/Desktop/EC311 Final Project/311-GPT-Goobers/Project.srcs/sources_1/new/games/maze_routes.v}
-  {C:/Users/ewyu/Desktop/EC311 Final Project/311-GPT-Goobers/Project.srcs/sources_1/new/ps2_keyboard.v}
-  {C:/Users/ewyu/Desktop/EC311 Final Project/311-GPT-Goobers/Project.srcs/sources_1/new/text_line.v}
-  {C:/Users/ewyu/Desktop/EC311 Final Project/311-GPT-Goobers/Project.srcs/sources_1/new/uart.v}
-  {C:/Users/ewyu/Desktop/EC311 Final Project/311-GPT-Goobers/Project.srcs/sources_1/new/vga_timing.v}
-  {C:/Users/ewyu/Desktop/EC311 Final Project/311-GPT-Goobers/Project.srcs/sources_1/new/arcade_top.v}
+  C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/binary_bcd.v
+  C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/elemental_rooms.v
+  C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/font8.v
+  C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_chat.v
+  C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_dodge.v
+  C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_elements.v
+  C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_flappy.v
+  C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_maze.v
+  C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_tanks.v
+  C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/game_tower.v
+  C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/games/maze_routes.v
+  C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/ps2_keyboard.v
+  C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/text_line.v
+  C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/uart.v
+  C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/vga_timing.v
+  C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/sources_1/new/arcade_top.v
 }
 OPTRACE "Adding files" END { }
 # Mark all dcp files as not used in implementation to prevent them from being
@@ -95,10 +97,12 @@ OPTRACE "Adding files" END { }
 foreach dcp [get_files -quiet -all -filter file_type=="Design\ Checkpoint"] {
   set_property used_in_implementation false $dcp
 }
-read_xdc {{C:/Users/ewyu/Desktop/EC311 Final Project/311-GPT-Goobers/constraints/nexys4_ddr_arcade.xdc}}
-set_property used_in_implementation false [get_files {{C:/Users/ewyu/Desktop/EC311 Final Project/311-GPT-Goobers/constraints/nexys4_ddr_arcade.xdc}}]
+read_xdc C:/Users/BLIN29/311-GPT-Goobers/constraints/nexys4_ddr_arcade.xdc
+set_property used_in_implementation false [get_files C:/Users/BLIN29/311-GPT-Goobers/constraints/nexys4_ddr_arcade.xdc]
 
 set_param ips.enableIPCacheLiteLoad 1
+
+read_checkpoint -auto_incremental -incremental C:/Users/BLIN29/311-GPT-Goobers/Project.srcs/utils_1/imports/synth_1/arcade_top.dcp
 close [open __synthesis_is_running__ w]
 
 OPTRACE "synth_design" START { }
