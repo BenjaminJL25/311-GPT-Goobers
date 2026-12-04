@@ -12,11 +12,19 @@ module game_dodge(input wire clk,rst,tick,go,input wire [17:0] held,press,
  // Up to sixteen seekers accelerate toward the player every eight frames. Limited
  // turning and lifetime let the player bait them, sidestep, or dash through.
  reg [6:0] life [0:15];
- integer sx [0:15];integer sy [0:15];
- integer vx [0:15];integer vy [0:15];
- integer j,k,limit,spawn_count;
+ // A seeker lives 100 frames at at most 4 pixels/frame: -370..1010.
+ reg signed [10:0] sx [0:15],sy [0:15];
+ reg signed [3:0] vx [0:15],vy [0:15];
+ integer j,k;
+ reg signed [3:0] limit;
+ reg [4:0] spawn_count;
  reg seeker_hit;
- integer nx,ny,step,shot,dx,dy;
+ reg signed [11:0] nx,ny,step;
+ reg signed [12:0] shot;
+ wire signed [12:0] shot_age=$signed({1'b0,age})-13'sd42;
+ wire [3:0] shot_speed=wave>=32?4'd9:4'd5+{1'b0,wave[5:3]};
+ wire signed [11:0] pixel_x=$signed({2'b0,x}),pixel_y=$signed({2'b0,y});
+ wire signed [11:0] dx=pixel_x-$signed({2'b0,px}),dy=pixel_y-$signed({2'b0,py});
  reg hit;
  always @* begin
   step=(dash_cd>52)?10:3;
@@ -25,9 +33,9 @@ module game_dodge(input wire clk,rst,tick,go,input wire [17:0] held,press,
   if(held[3]||held[10]) nx=nx+step;
   if(held[0]||held[7]) ny=ny-step;
   if(held[1]||held[8]) ny=ny+step;
-  if(nx<30) nx=30;if(nx>610) nx=610;
+  if(nx<30) nx=30;if(nx>610) nx=610;    
   if(ny<132) ny=132;if(ny>414) ny=414;
-  shot=(age-42)*(5+(wave>=32?4:(wave>>3)));
+  shot=shot_age*$signed({1'b0,shot_speed});
   spawn_count=wave>=30?16:1+(wave>>1);
   hit=0;
   seeker_hit=0;limit=wave>=8?4:3;
@@ -81,33 +89,69 @@ module game_dodge(input wire clk,rst,tick,go,input wire [17:0] held,press,
    end
   end
  end
- function integer absval(input integer v);begin absval=v<0?-v:v;end endfunction
- integer r;
+ // Sized arithmetic avoids synthesizing 32-bit subtract/abs/add chains per sprite.
+ function [11:0] absval(input signed [11:0] v);
+  begin absval=v<0?-v:v;end
+ endfunction
+ function diamond(input signed [11:0] ax,ay,input [5:0] radius);
+  reg [12:0] distance;
+  begin distance={1'b0,absval(ax)}+{1'b0,absval(ay)};diamond=distance<{7'd0,radius};end
+ endfunction
+ reg [11:0] background,foreground,background_q,foreground_q;
+ reg foreground_on,foreground_on_q;
+ // Evaluate sprites in parallel, then resolve their original drawing priority
+ // through a balanced tree after the pixel register (one-clock RGB latency).
+ reg [2:0] sprite_q [0:15];
+ genvar r;
+ generate for(r=0;r<16;r=r+1) begin: sprite_pixels
+  wire emitter=r<spawn_count && age<30+r*3 &&
+    diamond(pixel_x-(r%2?12'sd610:12'sd30),pixel_y-(12'sd132+(r/2)*12'sd38),6'd9);
+  wire body=life[r]!=0 && diamond(pixel_x-sx[r],pixel_y-sy[r],6'd5);
+  wire core=life[r]!=0 && diamond(pixel_x-sx[r],pixel_y-sy[r],6'd2);
+  always @(posedge clk)
+   if(rst || phase!=1) sprite_q[r]<=0;
+   else sprite_q[r]<=core?3'd4:body?3'd3:emitter?(age[2]?3'd2:3'd1):3'd0;
+ end endgenerate
+ wire [2:0] pair [0:7];wire [2:0] quad [0:3];wire [2:0] octet [0:1];
+ generate for(r=0;r<8;r=r+1) begin: resolve_pairs
+  assign pair[r]=sprite_q[r*2+1]!=0?sprite_q[r*2+1]:sprite_q[r*2];
+ end
+ for(r=0;r<4;r=r+1) begin: resolve_quads
+  assign quad[r]=pair[r*2+1]!=0?pair[r*2+1]:pair[r*2];
+ end
+ for(r=0;r<2;r=r+1) begin: resolve_octets
+  assign octet[r]=quad[r*2+1]!=0?quad[r*2+1]:quad[r*2];
+ end endgenerate
+ wire [2:0] sprite=octet[1]!=0?octet[1]:octet[0];
  always @* begin
-  rgb=12'h132;dx=$signed({1'b0,x})-px;dy=$signed({1'b0,y})-py;
-  if(x[5:0]==0||y[5:0]==0) rgb=12'h243;
-  if(x<15||x>624||y<115||y>426) rgb=12'h354;
-  if((x[6:0]<4 && y[6:0]<4)||(x[6:0]>122 && y[6:0]>122)) rgb=12'h586;
+  background=12'h132;
+  if(x[5:0]==0||y[5:0]==0) background=12'h243;
+  if(x<15||x>624||y<115||y>426) background=12'h354;
+  if((x[6:0]<4 && y[6:0]<4)||(x[6:0]>122 && y[6:0]>122)) background=12'h586;
   if(phase==1) begin
    if(age<42) begin
-    if((!vertical&&(absval($signed({1'b0,y})-lane0)<6||absval($signed({1'b0,y})-lane1)<6))||(vertical&&(absval($signed({1'b0,x})-lane0)<6||absval($signed({1'b0,x})-lane1)<6))) rgb=age[3]?12'h932:12'h642;
+    if((!vertical&&(absval(pixel_y-lane0)<6||absval(pixel_y-lane1)<6))||(vertical&&(absval(pixel_x-lane0)<6||absval(pixel_x-lane1)<6))) background=age[3]?12'h932:12'h642;
    end else begin
-    if(!vertical && x>=shot && x<shot+18 && (absval($signed({1'b0,y})-lane0)<5||absval($signed({1'b0,y})-lane1)<5)) rgb=(x>shot+12)?12'hfff:12'hf53;
-    if(vertical && y>=110+shot && y<128+shot && (absval($signed({1'b0,x})-lane0)<5||absval($signed({1'b0,x})-lane1)<5)) rgb=(y>122+shot)?12'hfff:12'hb5f;
+    if(!vertical && x>=shot && x<shot+18 && (absval(pixel_y-lane0)<5||absval(pixel_y-lane1)<5)) background=(x>shot+12)?12'hfff:12'hf53;
+    if(vertical && y>=110+shot && y<128+shot && (absval(pixel_x-lane0)<5||absval(pixel_x-lane1)<5)) background=(y>122+shot)?12'hfff:12'hb5f;
    end
   end
-  if(phase==1) begin
-   // Every enabled emitter flashes before its staggered launch.
-   for(r=0;r<16;r=r+1) begin
-    if(r<spawn_count && age<30+r*3 && absval($signed({1'b0,x})-(r[0]?610:30))+absval($signed({1'b0,y})-(132+(r>>1)*38))<9) rgb=age[2]?12'hf5b:12'h713;
-    if(life[r]!=0 && absval($signed({1'b0,x})-sx[r])+absval($signed({1'b0,y})-sy[r])<5) rgb=12'hf3b;
-    if(life[r]!=0 && absval($signed({1'b0,x})-sx[r])+absval($signed({1'b0,y})-sy[r])<2) rgb=12'hfff;
-   end
-  end
-  if(absval(dx)+absval(dy)<20) rgb=12'h265;
-  if((flash==0||flash[2]) && absval(dx)+absval(dy)<13) rgb=(dash_cd>52)?12'hfff:12'h3df;
-  if(absval(dx)<4&&absval(dy)<4) rgb=12'hdff;
-  if(y>=118&&y<126&&x>=22&&x<22+hp*30) rgb=12'hf57;
-  if(y>=118&&y<126&&x>=530&&x<590) rgb=(x<590-dash_cd)?12'h3df:12'h345;
+  foreground=0;foreground_on=0;
+  if(diamond(dx,dy,6'd20)) begin foreground=12'h265;foreground_on=1;end
+  if((flash==0||flash[2]) && diamond(dx,dy,6'd13)) begin foreground=(dash_cd>52)?12'hfff:12'h3df;foreground_on=1;end
+  if(absval(dx)<4&&absval(dy)<4) begin foreground=12'hdff;foreground_on=1;end
+  if(y>=118&&y<126&&x>=22&&x<22+hp*30) begin foreground=12'hf57;foreground_on=1;end
+  if(y>=118&&y<126&&x>=530&&x<590) begin foreground=(x<590-dash_cd)?12'h3df:12'h345;foreground_on=1;end
+ end
+ always @(posedge clk) begin
+  background_q<=rst?12'd0:background;
+  foreground_q<=foreground;foreground_on_q<=!rst && foreground_on;
+ end
+ always @* begin
+  case(sprite)
+   1:rgb=12'h713;2:rgb=12'hf5b;3:rgb=12'hf3b;4:rgb=12'hfff;
+   default:rgb=background_q;
+  endcase
+  if(foreground_on_q) rgb=foreground_q;
  end
 endmodule

@@ -106,11 +106,19 @@ module arcade_top(input wire CLK100MHZ,input wire [3:0] SW,input wire BTNC,BTNL,
   if(selection==2) color=rgb2;
  end
  reg [11:0] rgb_q=0;reg hs_q=1,vs_q=1;
+ // Dodge now registers pixel coverage before resolving sprite priority.
+ // Delay its HUD, blanking and sync by the same clock as its game RGB.
+ reg dodge_visible=0,dodge_hs=1,dodge_vs=1,dodge_hud=0;
+ reg [11:0] dodge_hud_rgb=0;
  reg [1:0] tower_visible=0,tower_hs=3,tower_vs=3;
  always @(posedge CLK100MHZ) begin
+  dodge_visible<=visible;dodge_hs<=hs_raw;dodge_vs<=vs_raw;
+  dodge_hud<=y<104||y>=432;dodge_hud_rgb<=color;
   tower_visible<={tower_visible[0],visible};tower_hs<={tower_hs[0],hs_raw};tower_vs<={tower_vs[0],vs_raw};
-  rgb_q<=(selection==2?tower_visible[1]:visible)?color:12'h000;
-  hs_q<=selection==2?tower_hs[1]:hs_raw;vs_q<=selection==2?tower_vs[1]:vs_raw;
+  rgb_q<=(selection==2?tower_visible[1]:selection==0?dodge_visible:visible)?
+    (selection==0?(dodge_hud?dodge_hud_rgb:rgb0):color):12'h000;
+  hs_q<=selection==2?tower_hs[1]:selection==0?dodge_hs:hs_raw;
+  vs_q<=selection==2?tower_vs[1]:selection==0?dodge_vs:vs_raw;
  end
  assign {VGA_R,VGA_G,VGA_B}=rgb_q;assign VGA_HS=hs_q;assign VGA_VS=vs_q;
  assign LED={paused,received,phase,selection};
