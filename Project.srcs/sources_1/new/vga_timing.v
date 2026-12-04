@@ -2,7 +2,7 @@
 // A single 100 MHz clock domain; pixel and frame signals are clock enables.
 module vga_timing(input wire clk,rst,
   output reg [9:0] x=0,y=0,
-  output wire visible,hs,vs,tick60,tick30);
+  output wire visible,hs,vs,tick60,tick30,frame_tick);
   reg [1:0] div4=0;
   reg half=0;
   wire end_frame=(div4==3 && x==799 && y==524);
@@ -24,4 +24,6 @@ module vga_timing(input wire clk,rst,
   assign vs=!(y>=490 && y<492);
   assign tick60=end_frame;
   assign tick30=end_frame && half;
+  // Riverwatch sweeps its trace RAM during vertical blanking.
+  assign frame_tick=(div4==3 && x==799 && y==479);
 endmodule

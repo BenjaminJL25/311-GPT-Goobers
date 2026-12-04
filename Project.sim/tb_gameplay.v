@@ -15,17 +15,16 @@ module tb_gameplay;
  task char_in(input [7:0] b);begin @(negedge clk);ascii=b;av=1;@(negedge clk);av=0;end endtask
  initial begin
   repeat(5) @(negedge clk);rst=0;go=1;@(negedge clk);go=0;
+  repeat(300) @(negedge clk); // Riverwatch clears its tile-slot RAM on reset.
   if(dp!==1||fp!==1||tp!==1||mp!==1||ep!==1)$fatal(1,"start failed");
   held[10]=1;frame;held=0;if(d.px<=320||e.ax<=42)$fatal(1,"movement failed");
   @(negedge clk);press[7]=1;@(negedge clk);press=0;frame;if(e.ay>=380||f.v>=0)$fatal(1,"jump/flap failed");
-  char_in(8'd98);if(t.level[0]!==1||t.money!==80)$fatal(1,"tower build failed");
-  char_in(8'd117);if(t.level[0]!==2||t.money!==45)$fatal(1,"upgrade failed");
-  @(negedge clk);press[12]=1;@(negedge clk);press=0;frame;if(!t.wave_running||t.hp[0]==0)$fatal(1,"wave spawn failed");
+  // Riverwatch build/upgrade/campaign behavior has dedicated SV tests.
   held[1]=1;repeat(8) frame;held=0;if(m.pc==33)$fatal(1,"maze move failed");
   // Directed state injection tests the event and award path, not full gameplay.
   @(negedge clk);f.pipe_x[0]=60;f.gap[0]=250;f.passed=0;f.by=4000;f.v=0;frame;
   if(fa!==10||fm!==1)$fatal(1,"pipe scoring failed");
-  // Chat: clear input accumulated during tower testing, then submit FPGA keyword.
+  // Chat: submit FPGA keyword.
   char_in(8);char_in(8);char_in(102);char_in(112);char_in(103);char_in(97);char_in(13);repeat(15) @(negedge clk);
   if(cm!==1||c.state!==0||c.reply!==c.FPGA_TEXT)$fatal(1,"chat classifier failed");
   $display("PASS directed gameplay tests");$finish;

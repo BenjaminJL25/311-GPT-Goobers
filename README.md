@@ -7,13 +7,13 @@ EC311 digital logic project for **Digilent Nexys 4 DDR / Artix-7 XC7A100T**. Ori
 2. Run behavioral simulation on `tb_gameplay`, `tb_keyboard`, `tb_uart`, `tb_points`, and `tb_tanks` individually (change Simulation Sources top). These are directed tests, not complete exhaustive coverage. Use Run All.
 3. Synthesize, implement, inspect utilization and timing, and generate bitstream. Do not assume timing is closed until WNS is nonnegative. The renderer is registered but several combinational paths, especially tower targeting, may require pipelining in implementation.
 4. Plug a VGA monitor into VGA and a standard wired USB keyboard into **USB-A HOST J5**. Use the programming micro-USB for Vivado and optionally UART to the PC.
-5. Set switches SW3 SW2 SW1 SW0, and press Space/Enter to start a game. Board center button resets the entire arcade including accumulated points. R/Esc restarts the selected game without resetting points; P pauses games (in chat and Morse Lab it is text). Switching starts a fresh game but retains points until global reset or power cycle. Keep SW3 off for the original modes. 0111 selects Pulse Dash and 1000 selects Morse Lab; 1001 through 1111 are reserved.
+5. Set switches SW3 SW2 SW1 SW0, and press Space/Enter to start a game. Board center button resets the entire arcade including accumulated points. R restarts the selected game without resetting points; Esc also restarts most games, but closes the Riverwatch panel; P pauses games (in chat and Morse Lab it is text). Switching starts a fresh game but retains points until global reset or power cycle. Keep SW3 off for the original modes. 0111 selects Pulse Dash and 1000 selects Morse Lab; 1001 through 1111 are reserved.
 
 | SW3:SW0 | Game | Keys | Points |
 |---|---|---|---|
 | 0000 | Rift Dodge | WASD/arrows move, Space/E dash, avoid lane shots and homing seekers; 3 HP, endless waves | 10/wave |
 | 0001 | Elemental Duo | A/D/W blue; arrows or board left/right/up orange; collect all 3 gems and reach door together | 10/gem; 50 early level clear; 100 final level clear |
-| 0010 | Balloon Bastion | 1–8 or left/right select pad; B/Z build ($40); U upgrade ($35); X/Enter start wave | 5/pop, 50 ordinary wave clear, 200 final wave |
+| 0010 | Riverwatch | WASD/arrows move; Q/E type; Enter build/upgrade; Z/X towers; U inspect; Space wave; Esc close; P pause | 5/kill; 50/wave; 200/map; 500/campaign |
 | 0011 | Sky Hop | Space/Up/W flap, Enter/Space start/retry | 10/pipe |
 | 0100 | Run from Verity | WASD/arrows; collect five gems, then reach green exit; smiley pursues via shortest-path lookup | 20/gem, 150 clear |
 | 0101 | Arcade Chat | Type letters, digits, space, punctuation; Enter sends; Backspace edits; F1 switches backend; Esc clears | 5 on first reply per session |
@@ -25,7 +25,7 @@ EC311 digital logic project for **Digilent Nexys 4 DDR / Artix-7 XC7A100T**. Ori
 **Rift Dodge**: endless alternating warning lanes and small homing seekers. One extra seeker joins every two waves, up to 16 per wave; firing speed also ramps to a fixed hardware-safe ceiling. Lane shots are 18x8 pixels and seekers are small diamonds. Seekers turn gradually and expire after 100 frames. Three HP, dash invulnerability, and hit grace. Each survived wave earns 10 points; there is no final-wave win. The wave display saturates instead of wrapping.
 **Elemental Duo**: three handcrafted levels, one-way platforms, gravity and jump momentum, five shared lives, water/lava affinity, blue-only/orange-only and shared gold gems. Both players must reach the exit after all three gems. The water/lava pools are colored and animated. The board buttons can supplement a keyboard with limited simultaneous key rollover. No separate cooperative pressure-plate mechanic yet.
 
-**Balloon Bastion**: solo tower defense inspired by Bloons. Eight numbered tower pads, six progressively harder waves, six concurrent enemies, three tower tiers, attack cooldowns, health bars, track and selection highlights. Start with 120 local build cash, 20 lives. Build/upgrade between waves. Popping gives $12 per enemy and clearing ordinary waves grants $60. Local cash is separate from persistent points. No online PvP or enemy-sending mechanic. The final wave is winnable only with enough defenses; tuning is not empirically validated.
+**Riverwatch**: the supplied three-map tower-defense campaign replaces Balloon Bastion. Four tower types unlock across terrain-based maps, with 20 tower slots, upgrade panels, projectile traces, and a dedicated full-screen HUD. Enter acts/builds/upgrades, Space starts a wave, Escape closes the panel, P pauses, and R restarts the campaign. See [integration details and simulation instructions](docs/RIVERWATCH.md).
 
 **Sky Hop**: 16x fixed-point bird height, gravity and flap velocity, three repeating pipes, increasing scroll speed, scoring once per pipe, original pixel bird and background.
 
@@ -72,3 +72,6 @@ The updated Dodge regression also checks play beyond wave 15, the 16-seeker ramp
 
 ### New-mode verification
 Run `node tools/check_new_modes.cjs` for all 36 Morse mappings, an input-driven runner model (30 spikes, 400 points), and HDL structural checks. `tb_new_modes` adds RTL checks for typed SOS/digits, timed Space SOS, editing, a full runner clear, and crash detection. `tb_tanks` checks four ricochets and removal on the fifth impact. The shared-score test covers both new selector codes and protects Morse P/R input from pause/restart handling. Source checks and the runner model passed; RTL simulation, synthesis, timing, and board testing remain unverified because no HDL simulator is installed here.
+
+## Python level designer
+Run `python tools/level_designer.py` to edit Maze, Tank Duel, Pulse Dash, and all eight Elemental Duo rooms in a Tkinter desktop window. Paint maps, place objects, undo edits, save/load JSON, validate layouts, and export Verilog. Apply creates backups before updating the project; rebuild in Vivado to use the layout on the board. See [the level designer guide](docs/LEVEL_DESIGNER.md) for controls, supported features, and validation limits.

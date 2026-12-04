@@ -37,13 +37,13 @@ while (metric < 30 && frames++ < 3000) {
   if (metric >= 30) score += 100;
 }
 if (metric !== 30 || score !== 400) throw Error('Runner did not finish');
-function files(dir) { return fs.readdirSync(dir, {withFileTypes: true}).flatMap(e => e.isDirectory() ? files(path.join(dir, e.name)) : e.name.endsWith('.v') ? [path.join(dir, e.name)] : []); }
+function files(dir) { return fs.readdirSync(dir, {withFileTypes: true}).flatMap(e => e.isDirectory() ? files(path.join(dir, e.name)) : /\.s?v$/.test(e.name) ? [path.join(dir, e.name)] : []); }
 const sources = [...files(path.join(root, 'Project.srcs/sources_1/new')), ...files(path.join(root, 'Project.sim'))];
-const pairs = {module: 'endmodule', begin: 'end', case: 'endcase', function: 'endfunction', task: 'endtask'};
+const pairs = {module: 'endmodule', package: 'endpackage', begin: 'end', case: 'endcase', function: 'endfunction', task: 'endtask'};
 for (const file of sources) {
   const clean = fs.readFileSync(file, 'utf8').replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"/g, '');
   const stack = [];
-  for (const token of clean.match(/\b(module|endmodule|begin|end|case|endcase|function|endfunction|task|endtask)\b/g) || []) {
+  for (const token of clean.match(/\b(module|endmodule|package|endpackage|begin|end|case|endcase|function|endfunction|task|endtask)\b/g) || []) {
     if (pairs[token]) stack.push(pairs[token]);
     else if (stack.pop() !== token) throw Error(file + ': ' + token);
   }

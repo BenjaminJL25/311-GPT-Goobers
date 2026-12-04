@@ -8,17 +8,17 @@ module arcade_top(input wire CLK100MHZ,input wire [3:0] SW,input wire BTNC,BTNL,
  always @(posedge CLK100MHZ) begin sw_meta<=SW;selection<=sw_meta;buttons_meta<={BTNU,BTNR,BTNL};buttons<=buttons_meta;buttons_prev<=buttons;end
  wire [17:0] held,press;wire received,ascii_valid;wire [7:0] ascii;
  ps2_keyboard kb(.clk(CLK100MHZ),.rst(reset),.ps2_clk(PS2_CLK),.ps2_data(PS2_DATA),.held(held),.press(press),.received(received),.ascii(ascii),.ascii_valid(ascii_valid));
- wire [9:0] x,y;wire visible,tick60,tick30,hs_raw,vs_raw;
- vga_timing timing(.clk(CLK100MHZ),.rst(reset),.x(x),.y(y),.visible(visible),.hs(hs_raw),.vs(vs_raw),.tick60(tick60),.tick30(tick30));
+ wire [9:0] x,y;wire visible,tick60,tick30,tower_tick,hs_raw,vs_raw;
+ vga_timing timing(.clk(CLK100MHZ),.rst(reset),.x(x),.y(y),.visible(visible),.hs(hs_raw),.vs(vs_raw),.tick60(tick60),.tick30(tick30),.frame_tick(tower_tick));
  reg paused=0;reg [3:0] prev_selection=0;
  always @(posedge CLK100MHZ) begin
   if(reset) begin paused<=0;prev_selection<=0;end
   else begin prev_selection<=selection;
-   if(selection!=prev_selection||press[15]||(selection!=5&&selection!=8&&press[6])) paused<=0;
-   else if(selection!=5&&selection<8&&press[11]) paused<=!paused;
+   if(selection!=prev_selection||(selection!=2&&press[15])||(selection!=5&&selection!=8&&press[6])) paused<=0;
+   else if(selection!=2&&selection!=5&&selection<8&&press[11]) paused<=!paused;
   end
  end
- wire restart=reset||press[15]||(selection!=5&&selection!=8&&press[6]);
+ wire restart=reset||(selection!=2&&press[15])||(selection!=5&&selection!=8&&press[6]);
  wire tick=tick60&&!paused;wire go=(press[4]||press[5])&&!paused;
  wire [17:0] game_held=paused?18'd0:held, game_press=paused?18'd0:press;
  wire tx_busy,tx_valid,rx_valid;wire [7:0] tx_data,rx_data;
@@ -36,7 +36,7 @@ module arcade_top(input wire CLK100MHZ,input wire [3:0] SW,input wire BTNC,BTNL,
  game_tanks g6(.clk(CLK100MHZ),.rst(restart||selection!=6),.tick(tick),.x(x),.y(y),.award(award6),.metric(metric6),.phase(phase6),.rgb(rgb6),.go(go),.held(game_held),.press(game_press));
  game_dodge g0(.clk(CLK100MHZ),.rst(restart||selection!=0),.tick(tick),.x(x),.y(y),.award(award0),.metric(metric0),.phase(phase0),.rgb(rgb0),.go(go),.held(game_held),.press(game_press));
  game_elements g1(.clk(CLK100MHZ),.rst(restart||selection!=1),.tick(tick),.x(x),.y(y),.award(award1),.metric(metric1),.phase(phase1),.rgb(rgb1),.go(go),.p1_left(game_held[9]),.p1_right(game_held[10]),.p1_jump(game_press[7]),.p2_left(game_held[2]||(buttons[0]&&!paused)),.p2_right(game_held[3]||(buttons[1]&&!paused)),.p2_jump(game_press[0]||(buttons[2]&&!buttons_prev[2]&&!paused)));
- game_tower g2(.clk(CLK100MHZ),.rst(restart||selection!=2),.tick(tick),.x(x),.y(y),.award(award2),.metric(metric2),.phase(phase2),.rgb(rgb2),.go(go),.held(game_held),.press(game_press),.ascii(ascii),.ascii_valid(ascii_valid&&!paused));
+ game_tower g2(.clk(CLK100MHZ),.rst(restart||selection!=2),.tick(tower_tick),.x(x),.y(y),.award(award2),.metric(metric2),.phase(phase2),.rgb(rgb2),.go(go),.held(game_held),.press(game_press),.ascii(ascii),.ascii_valid(ascii_valid&&!paused));
  game_flappy g3(.clk(CLK100MHZ),.rst(restart||selection!=3),.tick(tick),.x(x),.y(y),.award(award3),.metric(metric3),.phase(phase3),.rgb(rgb3),.go(go),.held(game_held),.press(game_press));
  game_maze g4(.clk(CLK100MHZ),.rst(restart||selection!=4),.tick(tick),.x(x),.y(y),.award(award4),.metric(metric4),.phase(phase4),.rgb(rgb4),.go(go),.held(game_held),.press(game_press));
  game_chat g5(.clk(CLK100MHZ),.rst(restart||selection!=5),.tick(tick),.x(x),.y(y),.award(award5),.metric(metric5),.phase(phase5),.rgb(rgb5),.ascii(ascii),.ascii_valid(ascii_valid),.tx_busy(tx_busy),.tx_valid(tx_valid),.tx_data(tx_data),.rx_valid(rx_valid),.rx_data(rx_data));
@@ -69,7 +69,7 @@ module arcade_top(input wire CLK100MHZ,input wire [3:0] SW,input wire BTNC,BTNL,
   case(selection)
  0:begin title="01 / RIFT DODGE                         ";help1="WASD / ARROWS MOVE   SPACE / E DASH     ";help2="ENDLESS / SMALL SHOTS / MORE EACH WAVE  ";accent=12'h4df;end
  1:begin title="02 / ELEMENTAL DUO                      ";help1="P1 A D W   P2 ARROWS / BOARD BUTTONS    ";help2="BLUE: WATER / RED: LAVA / BOTH EXIT     ";accent=12'hfa6;end
- 2:begin title="03 / BALLOON BASTION                    ";help1="1-8 SELECT   B/Z BUILD   U UPGRADE      ";help2="X/ENTER START WAVE / BUILD BETWEEN      ";accent=12'h9e6;end
+ 2:begin title="03 / RIVERWATCH                    ";help1="1-8 SELECT   B/Z BUILD   U UPGRADE      ";help2="X/ENTER START WAVE / BUILD BETWEEN      ";accent=12'h9e6;end
  3:begin title="04 / SKY HOP                            ";help1="SPACE / UP / W FLAP    ENTER REPLAY     ";help2="PASS PIPES / SPEED INCREASES            ";accent=12'hfd5;end
  4:begin title="05 / RUN FROM VERITY                    ";help1="WASD / ARROWS   COLLECT ALL 5 GEMS      ";help2="GEMS WAKE RED PATROL / GREEN EXIT       ";accent=12'hf68;end
  5:begin title="06 / ARCADE CHAT                        ";help1="TYPE / ENTER SEND / BACKSPACE EDIT      ";help2="F1 LOCAL OR PC LLM   ESC CLEAR          ";accent=12'h5ef;end
@@ -103,9 +103,15 @@ module arcade_top(input wire CLK100MHZ,input wire [3:0] SW,input wire BTNC,BTNL,
    endcase
   end else if(y>=432) begin color=(y<436)?accent:12'h112;if(y[8:4]==28) row_text=help1;else if(y[8:4]==29) row_text=help2;end
   if((y<104||y>=432)&&text_lit) color=(y[8:4]==1)?accent:12'hfff;
+  if(selection==2) color=rgb2;
  end
  reg [11:0] rgb_q=0;reg hs_q=1,vs_q=1;
- always @(posedge CLK100MHZ) begin rgb_q<=visible?color:12'h000;hs_q<=hs_raw;vs_q<=vs_raw;end
+ reg [1:0] tower_visible=0,tower_hs=3,tower_vs=3;
+ always @(posedge CLK100MHZ) begin
+  tower_visible<={tower_visible[0],visible};tower_hs<={tower_hs[0],hs_raw};tower_vs<={tower_vs[0],vs_raw};
+  rgb_q<=(selection==2?tower_visible[1]:visible)?color:12'h000;
+  hs_q<=selection==2?tower_hs[1]:hs_raw;vs_q<=selection==2?tower_vs[1]:vs_raw;
+ end
  assign {VGA_R,VGA_G,VGA_B}=rgb_q;assign VGA_HS=hs_q;assign VGA_VS=vs_q;
  assign LED={paused,received,phase,selection};
 endmodule
