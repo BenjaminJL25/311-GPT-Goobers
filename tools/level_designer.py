@@ -21,7 +21,7 @@ class Designer:
         self.room = tk.IntVar(value=1)
         self.tool = tk.StringVar(value='Wall')
         self.choice = tk.StringVar(value=NAMES[self.game])
-        self.status = tk.StringVar(value='Choose a tool and paint. Right-click erases. Validate before exporting.')
+        self.status = tk.StringVar(value='Open a saved JSON level or paint a layout, then click Write to Verilog to install it.')
         self.drag = None
         self.fields = {}
         window.title('Pixel Arcade • Level Designer')
@@ -32,8 +32,14 @@ class Designer:
         box = ttk.Combobox(bar, textvariable=self.choice, values=list(NAMES.values()), state='readonly', width=24)
         box.pack(side='left', padx=4)
         box.bind('<<ComboboxSelected>>', self.switch)
-        for title, action in [('Reload project', self.reload), ('Open', self.open), ('Save', self.save), ('Undo', self.undo), ('Validate', self.check), ('Export RTL', self.export), ('Apply', self.apply)]:
+        for title, action in [('Reload project', self.reload), ('Open JSON', self.open), ('Save JSON', self.save), ('Undo', self.undo), ('Validate', self.check)]:
             ttk.Button(bar, text=title, command=action).pack(side='left', padx=2)
+        output = ttk.Frame(window, padding=(14, 0, 14, 5))
+        output.pack(fill='x')
+        ttk.Button(output, text='Write to Verilog', command=self.apply).pack(side='left')
+        ttk.Button(output, text='Export RTL copy', command=self.export).pack(side='left', padx=6)
+        self.destination = ttk.Label(output, wraplength=570)
+        self.destination.pack(side='left', padx=6)
         self.controls = ttk.Frame(window, padding=(14, 5))
         self.controls.pack(fill='x')
         self.help = ttk.Label(window, padding=10, wraplength=1000)
@@ -54,7 +60,7 @@ class Designer:
         self.canvas.bind('<ButtonRelease-1>', self.end)
         self.canvas.bind('<Button-3>', self.erase)
         ttk.Label(window, textvariable=self.status, padding=12, wraplength=1030).pack(fill='x')
-        ttk.Label(window, text='Apply creates source backups. Rebuild the bitstream in Vivado after applying a layout.', padding=(12, 0, 12, 12)).pack(fill='x')
+        ttk.Label(window, text='Write to Verilog updates the project directly and creates backups. Rebuild and program the bitstream in Vivado afterward.', padding=(12, 0, 12, 12), wraplength=1000).pack(fill='x')
         window.protocol('WM_DELETE_WINDOW', self.close)
         window.bind('<Control-s>', lambda _: self.save())
         window.bind('<Control-z>', lambda _: self.undo())
@@ -75,6 +81,9 @@ class Designer:
         self.setup()
 
     def setup(self):
+        targets = {'maze': 'game_maze.v + maze_routes.v', 'elements': 'elemental_rooms.v',
+                   'tanks': 'game_tanks.v', 'dash': 'game_dash.v'}
+        self.destination.configure(text='Updates: ' + targets[self.game])
         for child in self.controls.winfo_children():
             child.destroy()
         self.fields = {}
@@ -306,7 +315,7 @@ class Designer:
             folder = filedialog.askdirectory(title='Choose an RTL export folder')
             if folder:
                 if Path(folder).resolve() == (self.root / GAMES).resolve():
-                    raise ValueError('Use Apply to update the project sources with backups; choose another folder for Export RTL.')
+                    raise ValueError('Use Write to Verilog to update project sources with backups; choose another folder for Export RTL copy.')
                 targets = [Path(folder)/name for name in files]
                 if any(p.exists() for p in targets) and not messagebox.askyesno('Replace exported files', 'Some export files already exist. Replace them?'):
                     return
@@ -318,9 +327,10 @@ class Designer:
     def apply(self):
         def action():
             files = build_export(self.doc,self.root)
-            if messagebox.askyesno('Apply level', 'Replace these project sources and create backups?\n\n'+'\n'.join(files)):
+            targets = '\n'.join(str(self.root / GAMES / name) for name in files)
+            if messagebox.askyesno('Write level to Verilog', 'Update these project sources and create backups?\n\n'+targets):
                 backup = apply_to_project(self.doc,self.root)
-                self.status.set(f'Applied. Backups: {backup}. Rebuild in Vivado.')
+                self.status.set(f'Updated {", ".join(files)}. Backups: {backup}. Rebuild and program in Vivado.')
         self.run_action(action)
 
     def close(self):
