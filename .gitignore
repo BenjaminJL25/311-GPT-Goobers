@@ -1,3 +1,26 @@
 .venv
 __pycache__/
 level_backups/
+
+# Vivado generated build data
+/.Xil/
+/*.cache/
+/*.hw/
+/*.runs/
+/*.gen/
+/*.ip_user_files/
+/*.srcs/utils_1/imports/
+
+# Keep hand-written testbenches in Project.sim; ignore simulator run folders.
+/*.sim/*/
+/xsim.dir/
+
+# Vivado session logs and journals
+/vivado*.jou
+/vivado*.log
+/vivado*.str
+/vivado*.zip
+/vivado*.debug
+/webtalk*.jou
+/webtalk*.log
+/usage_statistics_webtalk.*
