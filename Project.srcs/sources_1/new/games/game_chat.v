@@ -18,13 +18,13 @@ module game_chat(input wire clk,rst,tick,input wire [7:0] ascii,input wire ascii
  reg [319:0] prompt,last_prompt;reg [959:0] reply;
  reg [31:0] window;reg [4:0] flags;
  reg [11:0] timeout;reg [7:0] anim;
- wire [7:0] scan_char=last_prompt[(39-index)*8+:8];
+ wire [7:0] scan_char=last_prompt[((6'd39-index)*9'd8)+:8];
  wire [31:0] next_window={window[23:0],scan_char};
  assign tx_valid=(state==SEND)&&!tx_busy;
  always @* begin
   tx_data=10;
   if(index==0) tx_data=8'd64;
-  else if(index<=length) tx_data=last_prompt[(40-index)*8+:8];
+  else if(index<=length) tx_data=last_prompt[((6'd40-index)*9'd8)+:8];
  end
  always @(posedge clk) begin
   award<=0;
@@ -35,11 +35,11 @@ module game_chat(input wire clk,rst,tick,input wire [7:0] ascii,input wire ascii
    case(state)
     IDLE: if(ascii_valid) begin
      if(ascii==8'h81) pc_mode<=!pc_mode;
-     else if(ascii==8) begin if(length!=0) begin prompt[(40-length)*8+:8]<=8'd32;length<=length-1'b1;end end
+     else if(ascii==8) begin if(length!=0) begin prompt[((6'd40-length)*9'd8)+:8]<=8'd32;length<=length-1'b1;end end
      else if(ascii==13) begin
       if(length!=0) begin last_prompt<=prompt;index<=0;window<=0;flags<=0;state<=pc_mode?SEND:SCAN;timeout<=0;recv_count<=0;reply<=pc_mode?WAIT_TEXT:{120{8'd32}};end
       else reply<=EMPTY_TEXT;
-     end else if(ascii>=32&&ascii<=126&&length<38) begin prompt[(39-length)*8+:8]<=ascii;length<=length+1'b1;end
+     end else if(ascii>=32&&ascii<=126&&length<38) begin prompt[((6'd39-length)*9'd8)+:8]<=ascii;length<=length+1'b1;end
     end
     SCAN: begin
      window<=next_window;
@@ -59,7 +59,7 @@ module game_chat(input wire clk,rst,tick,input wire [7:0] ascii,input wire ascii
      if(tick) timeout<=timeout+1'b1;
      if(rx_valid) begin
       if(rx_data==10) begin state<=IDLE;prompt<={40{8'd32}};length<=0;metric<=metric+1'b1;if(metric==0) award<=5;end
-      else if(rx_data>=32&&rx_data<=126&&recv_count<120) begin reply[(119-recv_count)*8+:8]<=rx_data;recv_count<=recv_count+1'b1;end
+      else if(rx_data>=32&&rx_data<=126&&recv_count<120) begin reply[((7'd119-recv_count)*10'd8)+:8]<=rx_data;recv_count<=recv_count+1'b1;end
      end else if(timeout==3600) begin state<=IDLE;prompt<={40{8'd32}};length<=0;reply<=TIMEOUT_TEXT;end
     end
     default: state<=IDLE;
@@ -67,7 +67,7 @@ module game_chat(input wire clk,rst,tick,input wire [7:0] ascii,input wire ascii
   end
  end
  reg [319:0] row_text;wire lit;
- text_line line(.x(x),.text(row_text),.row(y[3:0]),.lit(lit));
+ text_line_pipe line(.clk(clk),.x(x),.text(row_text),.row(y[3:0]),.lit(lit));
  always @* begin
   row_text={40{8'd32}};
   case(y[8:4])
@@ -83,13 +83,18 @@ module game_chat(input wire clk,rst,tick,input wire [7:0] ascii,input wire ascii
    24: row_text=state==WAIT_RX?"WAITING FOR PC...                       ":"BACKSPACE EDITS / ESC CLEARS            ";
    default: row_text={40{8'd32}};
   endcase
-  if(y[8:4]==22&&length<38&&anim[4]&&state==IDLE) row_text[(39-length)*8+:8]=8'd95;
-  rgb=12'h112;
-  if(y>=128&&y<144) rgb=12'h246;
-  if(y>=160&&y<194) rgb=12'h234;
-  if(y>=208&&y<274) rgb=12'h135;
-  if(y>=320&&y<336) rgb=12'h235;
-  if(y>=350&&y<370) rgb=12'h245;
-  if(lit) rgb=(y>=208&&y<274)?12'h9ef:12'hfff;
+  if(y[8:4]==22&&length<38&&anim[4]&&state==IDLE) row_text[((6'd39-length)*9'd8)+:8]=8'd95;
  end
+ reg [11:0] base,base1=0,base2=0;
+ reg response1=0,response2=0;
+ always @* begin
+  base=12'h112;
+  if(y>=128&&y<144) base=12'h246;
+  if(y>=160&&y<194) base=12'h234;
+  if(y>=208&&y<274) base=12'h135;
+  if(y>=320&&y<336) base=12'h235;
+  if(y>=350&&y<370) base=12'h245;
+ end
+ always @(posedge clk) begin base1<=base;base2<=base1;response1<=y>=208&&y<274;response2<=response1;end
+ always @* rgb=lit?(response2?12'h9ef:12'hfff):base2;
 endmodule

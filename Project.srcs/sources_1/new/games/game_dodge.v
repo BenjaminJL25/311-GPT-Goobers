@@ -24,11 +24,19 @@ module game_dodge(input wire clk,rst,tick,go,input wire [17:0] held,press,
  wire signed [12:0] shot_age=$signed({1'b0,age})-13'sd42;
  wire [3:0] shot_speed=wave>=32?4'd9:4'd5+{1'b0,wave[5:3]};
  wire signed [11:0] pixel_x=$signed({2'b0,x}),pixel_y=$signed({2'b0,y});
- wire signed [11:0] dx=pixel_x-$signed({2'b0,px}),dy=pixel_y-$signed({2'b0,py});
+ reg signed [11:0] dx=0,dy=0;
+ reg [9:0] raster_x=0,raster_y=0;
+ reg signed [11:0] raster_px=0,raster_py=0;
+ reg signed [12:0] shot_q=0;
+ always @(posedge clk) begin
+  raster_x<=x;raster_y<=y;raster_px<=pixel_x;raster_py<=pixel_y;
+  dx<=pixel_x-$signed({2'b0,px});dy<=pixel_y-$signed({2'b0,py});
+  shot_q<=shot;
+ end
  reg hit;
  always @* begin
   step=(dash_cd>52)?10:3;
-  nx=px;ny=py;
+  nx=$signed({2'b0,px});ny=$signed({2'b0,py});
   if(held[2]||held[9]) nx=nx-step;
   if(held[3]||held[10]) nx=nx+step;
   if(held[0]||held[7]) ny=ny-step;
@@ -42,8 +50,8 @@ module game_dodge(input wire clk,rst,tick,go,input wire [17:0] held,press,
   for(j=0;j<16;j=j+1)
    if(life[j]!=0 && nx+13>=sx[j] && nx-13<=sx[j] && ny+13>=sy[j] && ny-13<=sy[j]) seeker_hit=1;
   if(age>=42 && flash==0 && dash_cd<=52) begin
-   if(!vertical) hit=(nx+10>=shot && nx-10<=shot+18 && ((ny+10>=lane0-4 && ny-10<=lane0+4)||(ny+10>=lane1-4 && ny-10<=lane1+4)));
-   else hit=(ny+10>=110+shot && ny-10<=110+shot+18 && ((nx+10>=lane0-4 && nx-10<=lane0+4)||(nx+10>=lane1-4 && nx-10<=lane1+4)));
+   if(!vertical) hit=(nx+10>=shot && nx-10<=shot+18 && ((ny+10>=$signed({1'b0,lane0})-13'sd4 && ny-10<=$signed({1'b0,lane0})+13'sd4)||(ny+10>=$signed({1'b0,lane1})-13'sd4 && ny-10<=$signed({1'b0,lane1})+13'sd4)));
+   else hit=(ny+10>=110+shot && ny-10<=110+shot+18 && ((nx+10>=$signed({1'b0,lane0})-13'sd4 && nx-10<=$signed({1'b0,lane0})+13'sd4)||(nx+10>=$signed({1'b0,lane1})-13'sd4 && nx-10<=$signed({1'b0,lane1})+13'sd4)));
   end
   if(seeker_hit && flash==0 && dash_cd<=52) hit=1;
  end
@@ -100,14 +108,16 @@ module game_dodge(input wire clk,rst,tick,go,input wire [17:0] held,press,
  reg [11:0] background,foreground,background_q,foreground_q;
  reg foreground_on,foreground_on_q;
  // Evaluate sprites in parallel, then resolve their original drawing priority
- // through a balanced tree after the pixel register (one-clock RGB latency).
+ // through a balanced tree after the pixel registers (two-clock RGB latency).
  reg [2:0] sprite_q [0:15];
  genvar r;
  generate for(r=0;r<16;r=r+1) begin: sprite_pixels
+  reg signed [11:0] sd_x=0,sd_y=0;
+  always @(posedge clk) begin sd_x<=pixel_x-sx[r];sd_y<=pixel_y-sy[r];end
   wire emitter=r<spawn_count && age<30+r*3 &&
-    diamond(pixel_x-(r%2?12'sd610:12'sd30),pixel_y-(12'sd132+(r/2)*12'sd38),6'd9);
-  wire body=life[r]!=0 && diamond(pixel_x-sx[r],pixel_y-sy[r],6'd5);
-  wire core=life[r]!=0 && diamond(pixel_x-sx[r],pixel_y-sy[r],6'd2);
+    diamond(raster_px-(r%2?12'sd610:12'sd30),raster_py-(12'sd132+(r/2)*12'sd38),6'd9);
+  wire body=life[r]!=0 && diamond(sd_x,sd_y,6'd5);
+  wire core=life[r]!=0 && diamond(sd_x,sd_y,6'd2);
   always @(posedge clk)
    if(rst || phase!=1) sprite_q[r]<=0;
    else sprite_q[r]<=core?3'd4:body?3'd3:emitter?(age[2]?3'd2:3'd1):3'd0;
@@ -125,23 +135,23 @@ module game_dodge(input wire clk,rst,tick,go,input wire [17:0] held,press,
  wire [2:0] sprite=octet[1]!=0?octet[1]:octet[0];
  always @* begin
   background=12'h132;
-  if(x[5:0]==0||y[5:0]==0) background=12'h243;
-  if(x<15||x>624||y<115||y>426) background=12'h354;
-  if((x[6:0]<4 && y[6:0]<4)||(x[6:0]>122 && y[6:0]>122)) background=12'h586;
+  if(raster_x[5:0]==0||raster_y[5:0]==0) background=12'h243;
+  if(raster_x<15||raster_x>624||raster_y<115||raster_y>426) background=12'h354;
+  if((raster_x[6:0]<4 && raster_y[6:0]<4)||(raster_x[6:0]>122 && raster_y[6:0]>122)) background=12'h586;
   if(phase==1) begin
    if(age<42) begin
-    if((!vertical&&(absval(pixel_y-lane0)<6||absval(pixel_y-lane1)<6))||(vertical&&(absval(pixel_x-lane0)<6||absval(pixel_x-lane1)<6))) background=age[3]?12'h932:12'h642;
+    if((!vertical&&(absval(raster_py-$signed({2'b0,lane0}))<6||absval(raster_py-$signed({2'b0,lane1}))<6))||(vertical&&(absval(raster_px-$signed({2'b0,lane0}))<6||absval(raster_px-$signed({2'b0,lane1}))<6))) background=age[3]?12'h932:12'h642;
    end else begin
-    if(!vertical && x>=shot && x<shot+18 && (absval(pixel_y-lane0)<5||absval(pixel_y-lane1)<5)) background=(x>shot+12)?12'hfff:12'hf53;
-    if(vertical && y>=110+shot && y<128+shot && (absval(pixel_x-lane0)<5||absval(pixel_x-lane1)<5)) background=(y>122+shot)?12'hfff:12'hb5f;
+    if(!vertical && raster_px>=shot_q && raster_px<shot_q+18 && (absval(raster_py-$signed({2'b0,lane0}))<5||absval(raster_py-$signed({2'b0,lane1}))<5)) background=(raster_px>shot_q+12)?12'hfff:12'hf53;
+    if(vertical && raster_py>=13'sd110+shot_q && raster_py<13'sd128+shot_q && (absval(raster_px-$signed({2'b0,lane0}))<5||absval(raster_px-$signed({2'b0,lane1}))<5)) background=(raster_py>13'sd122+shot_q)?12'hfff:12'hb5f;
    end
   end
   foreground=0;foreground_on=0;
   if(diamond(dx,dy,6'd20)) begin foreground=12'h265;foreground_on=1;end
   if((flash==0||flash[2]) && diamond(dx,dy,6'd13)) begin foreground=(dash_cd>52)?12'hfff:12'h3df;foreground_on=1;end
   if(absval(dx)<4&&absval(dy)<4) begin foreground=12'hdff;foreground_on=1;end
-  if(y>=118&&y<126&&x>=22&&x<22+hp*30) begin foreground=12'hf57;foreground_on=1;end
-  if(y>=118&&y<126&&x>=530&&x<590) begin foreground=(x<590-dash_cd)?12'h3df:12'h345;foreground_on=1;end
+  if(raster_y>=118&&raster_y<126&&raster_x>=22&&raster_x<22+hp*30) begin foreground=12'hf57;foreground_on=1;end
+  if(raster_y>=118&&raster_y<126&&raster_x>=530&&raster_x<590) begin foreground=(raster_x<590-dash_cd)?12'h3df:12'h345;foreground_on=1;end
  end
  always @(posedge clk) begin
   background_q<=rst?12'd0:background;

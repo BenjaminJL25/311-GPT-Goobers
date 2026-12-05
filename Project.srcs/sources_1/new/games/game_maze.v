@@ -59,8 +59,10 @@ module game_maze(input wire clk,rst,tick,go,input wire [17:0] held,press,
    end
   end
  end
- function integer ab(input integer n);begin ab=n<0?-n:n;end endfunction
- integer cx,cy,ex,ey,dx,dy,k,tile,tx,ty,opx,opy,oex,oey,ptx,pty,etx,ety,camx,camy,wx,wy,fx,fy,ofx,ofy,ftx,fty;
+ function [12:0] ab(input signed [12:0] n);begin ab=n<0?-n:n;end endfunction
+ reg signed [12:0] cx,cy,ex,ey,dx,dy,tx,ty,opx,opy,oex,oey,ptx,pty,etx,ety,camx,camy,wx,wy,fx,fy,ofx,ofy,ftx,fty;
+ integer k;reg [9:0] tile;
+ reg signed [12:0] cx_q=0,cy_q=0,ex_q=0,ey_q=0,fx_q=0,fy_q=0,camx_q=0,camy_q=0;
  always @* begin
   opx=oldp[4:0]*32+16;opy=oldp[9:5]*32+16;
   oex=olde[4:0]*32+16;oey=olde[9:5]*32+16;
@@ -75,27 +77,32 @@ module game_maze(input wire clk,rst,tick,go,input wire [17:0] held,press,
   if(camy<0) camy=0;if(camy>240) camy=240;
   cx=cx-camx;cy=cy-camy+120;ex=ex-camx;ey=ey-camy+120;
   fx=fx-camx;fy=fy-camy+120;
-  wx=x+camx;wy=$signed({1'b0,y})-120+camy;
+ end
+ always @(posedge clk) begin
+  cx_q<=cx;cy_q<=cy;ex_q<=ex;ey_q<=ey;fx_q<=fx;fy_q<=fy;camx_q<=camx;camy_q<=camy;
+ end
+ always @* begin
+  wx=$signed({3'b0,x})+camx_q;wy=$signed({3'b0,y})-13'sd120+camy_q;
   rgb=12'h112;tile=0;tx=0;ty=0;
   if(x<640&&y>=120&&y<424) begin
-   tile=(wy>>5)*32+(wx>>5);
+   tile={wy[9:5],wx[9:5]};
    if(WALL[tile]) begin rgb=12'h456;if(wx[4:0]<3||wy[4:0]<3) rgb=12'h789;else if(wx[4:0]>28||wy[4:0]>28) rgb=12'h234;end
    else rgb=(wx[4]^wy[4])?12'h123:12'h134;
    if(tile==61) rgb=coins==31?12'h2d7:12'h853;
   end
   for(k=0;k<5;k=k+1) begin
-   tx=(coin_pos(k)&31)*32+16-camx;ty=(coin_pos(k)>>5)*32+16-camy+120;
+   tx=(coin_pos(k)&31)*32+16-camx_q;ty=(coin_pos(k)>>5)*32+16-camy_q+120;
    if(!coins[k]&&ab($signed({1'b0,x})-tx)+ab($signed({1'b0,y})-ty)<9) rgb=anim[3]?12'hff8:12'hfc3;
   end
-  dx=$signed({1'b0,x})-cx;dy=$signed({1'b0,y})-cy;
+  dx=$signed({1'b0,x})-cx_q;dy=$signed({1'b0,y})-cy_q;
   if(ab(dx)+ab(dy)<15) rgb=12'h3cf;
   if(ab(dx)<5&&ab(dy)<5) rgb=12'hfff;
-  dx=$signed({1'b0,x})-ex;dy=$signed({1'b0,y})-ey;
+  dx=$signed({1'b0,x})-ex_q;dy=$signed({1'b0,y})-ey_q;
   if(ab(dx)<13&&ab(dy)<13&&ab(dx)+ab(dy)<21) begin
    rgb=12'hfd3;if((dx==-5||dx==5)&&dy>=-6&&dy<=-2) rgb=12'h322;
    if((ab(dx)<8&&dy==6)||(ab(dx)==7&&dy>=2&&dy<=5)) rgb=12'h322;
   end
-  dx=$signed({1'b0,x})-fx;dy=$signed({1'b0,y})-fy;
+  dx=$signed({1'b0,x})-fx_q;dy=$signed({1'b0,y})-fy_q;
   if(patrol_active&&(patrol_wait==0||anim[3])&&ab(dx)<12&&ab(dy)<12) begin
    rgb=patrol_wait!=0?12'h853:12'hf45;
    if((dx==-4||dx==4)&&dy>=-5&&dy<=-2) rgb=12'hfff;
@@ -103,6 +110,6 @@ module game_maze(input wire clk,rst,tick,go,input wire [17:0] held,press,
   end
   if(y<120||y>=424) rgb=12'h112;
   if(x>=20&&x<20+lives*24&&y>=112&&y<118) rgb=12'hf57;
-  if(x>=500&&x<500+metric*24&&y>=112&&y<118) rgb=12'hfd4;
+  if(x>=500&&x<500+metric[2:0]*24&&y>=112&&y<118) rgb=12'hfd4;
  end
 endmodule

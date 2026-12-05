@@ -3,7 +3,7 @@ module uart(input wire clk,rst,rx,input wire tx_valid,input wire [7:0] tx_data,
  output wire tx,output reg tx_busy,output reg [7:0] rx_data,output reg rx_valid);
  localparam integer DIV=868;
  reg [9:0] tx_shift;reg [3:0] tx_bits;reg [9:0] tx_count;
- reg [1:0] rs=3;reg [9:0] rx_count;reg [3:0] rx_bits;reg [7:0] rx_shift;reg rx_busy;
+ (* ASYNC_REG = "TRUE" *) reg [1:0] rs=3;reg [9:0] rx_count;reg [3:0] rx_bits;reg [7:0] rx_shift;reg rx_busy;
  assign tx=tx_busy?tx_shift[0]:1'b1;
  always @(posedge clk) begin
   rs<={rs[0],rx};rx_valid<=0;

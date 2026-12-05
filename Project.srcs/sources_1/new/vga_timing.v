@@ -24,6 +24,7 @@ module vga_timing(input wire clk,rst,
   assign vs=!(y>=490 && y<492);
   assign tick60=end_frame;
   assign tick30=end_frame && half;
-  // Riverwatch sweeps its trace RAM during vertical blanking.
+  // Start-of-VBLANK strobe: all game-state updates can finish before the next visible frame.
+  // Riverwatch also uses this strobe for its trace RAM sweep.
   assign frame_tick=(div4==3 && x==799 && y==479);
 endmodule

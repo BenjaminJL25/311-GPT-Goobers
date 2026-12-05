@@ -2,9 +2,9 @@
 module game_dash(input wire clk,rst,tick,go,input wire [17:0] held,press,
  input wire [9:0] x,y,output reg [15:0] award,metric,
  output reg [1:0] phase,output reg [11:0] rgb);
- integer bottom,velocity,next_bottom,next_velocity,speed;
- integer obstacle[0:2];reg [2:0] passed;reg jump_q;
- reg [7:0] scroll;reg collision;integer i,j,near_x,height_at_player,earned;
+ reg signed [14:0] bottom,next_bottom;reg signed [9:0] velocity,next_velocity;reg signed [3:0] speed;
+ reg signed [12:0] obstacle[0:2];reg [2:0] passed;reg jump_q;
+ reg [7:0] scroll;reg collision;integer i,j;reg signed [13:0] near_x,height_at_player;reg [1:0] earned;
  always @* begin
   speed=metric<10?4:metric<20?5:6;
   next_velocity=velocity+8;next_bottom=bottom+next_velocity;
@@ -15,7 +15,7 @@ module game_dash(input wire clk,rst,tick,go,input wire [17:0] held,press,
    near_x=obstacle[i]-speed+16-110;if(near_x<0) near_x=-near_x;
    near_x=near_x-12;if(near_x<0) near_x=0;
    height_at_player=32-near_x*2;
-   if(height_at_player>0&&next_bottom/16>=400-height_at_player) collision=1;
+   if(height_at_player>0&&(next_bottom>>>4)>=400-height_at_player) collision=1;
    if(!passed[i]&&obstacle[i]-speed+32<98) earned=earned+1;
   end
  end
@@ -41,7 +41,7 @@ module game_dash(input wire clk,rst,tick,go,input wire [17:0] held,press,
    end
   end
  end
- integer r,dx,dy;
+ integer r;reg signed [13:0] dx,dy;
  always @* begin
   rgb=12'h124;dx=0;dy=0;
   if((x+scroll)%64<2||y%64<2) rgb=12'h235;
@@ -50,11 +50,11 @@ module game_dash(input wire clk,rst,tick,go,input wire [17:0] held,press,
    dx=$signed({1'b0,x})-obstacle[r]-16;if(dx<0) dx=-dx;
    if(y<400&&y>=368&&dx*2<=y-368) rgb=12'hf58;
   end
-  dx=$signed({1'b0,x})-110;dy=$signed({1'b0,y})-(bottom/16-12);
+  dx=$signed({1'b0,x})-110;dy=$signed({1'b0,y})-((bottom>>>4)-12);
   if(dx>=-12&&dx<12&&dy>=-12&&dy<12) begin
    rgb=(dx<-8||dx>8||dy<-8||dy>8)?12'hfff:12'h4df;
    if((dx==-4||dx==4)&&dy>=-4&&dy<=0) rgb=12'h124;
   end
-  if(y>=114&&y<120&&x>=20&&x<20+metric*20) rgb=12'h4ef;
+  if(y>=114&&y<120&&x>=20&&x<20+metric[4:0]*20) rgb=12'h4ef;
  end
 endmodule
