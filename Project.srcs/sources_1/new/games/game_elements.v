@@ -169,12 +169,12 @@ module game_elements(
  wire room_lit;
  text_line room_text(.x(x),.text(room_line),.row(y[3:0]),.lit(room_lit));
  wire [3:0] pixel_tile=tile_at(tiles,x,y);
- integer dx,dy,dist,i,cx,cy,px,py,owner,local_y;
+ integer dx,dy,gem_distance,i,cx,cy,px,py,owner,local_y;
  reg pressed,gate_open;
  reg [11:0] tint,stone,highlight,pc;
  always @* begin
   metric=(level+1)*100+total_coins;
-  dx=0;dy=0;dist=0;cx=0;cy=0;px=0;py=0;owner=0;pressed=0;gate_open=0;pc=0;
+  dx=0;dy=0;gem_distance=0;cx=0;cy=0;px=0;py=0;owner=0;pressed=0;gate_open=0;pc=0;
   local_y=(y-TOP)&31;
   case(level)
    0:begin tint=12'h254;stone=12'h465;highlight=12'h8c6;end
@@ -241,8 +241,8 @@ module game_elements(
    end
    for(i=0;i<3;i=i+1)begin
     case(i)0:begin cx=g0x;cy=g0y;end 1:begin cx=g1x;cy=g1y;end default:begin cx=g2x;cy=g2y;end endcase
-    dx=$signed({1'b0,x})-cx;dy=$signed({1'b0,y})-cy;dist=(dx<0?-dx:dx)+(dy<0?-dy:dy);
-    if(!coin_mask[i]&&dist<=12)begin rgb=i==0?12'h3cf:i==1?12'hf75:12'hfd3;if(dist<=7)rgb=i==0?12'hbff:i==1?12'hffd:12'hffa;if(anim[3]&&dx==0)rgb=12'hfff;end
+    dx=$signed({1'b0,x})-cx;dy=$signed({1'b0,y})-cy;gem_distance=(dx<0?-dx:dx)+(dy<0?-dy:dy);
+    if(!coin_mask[i]&&gem_distance<=12)begin rgb=i==0?12'h3cf:i==1?12'hf75:12'hfd3;if(gem_distance<=7)rgb=i==0?12'hbff:i==1?12'hffd:12'hffa;if(anim[3]&&dx==0)rgb=12'hfff;end
    end
    // Player sprites with eyes, elemental hair and walking feet.
    for(i=0;i<2;i=i+1)begin
@@ -259,8 +259,8 @@ module game_elements(
    // Bottom status strip: collected gems, lives, amber/violet gate timers.
    if(y>=412)begin
     rgb=12'h112;
-    for(i=0;i<3;i=i+1)begin dx=$signed({1'b0,x})-(20+i*23);dy=$signed({1'b0,y})-422;dist=(dx<0?-dx:dx)+(dy<0?-dy:dy);if(dist<9)rgb=coin_mask[i]?(i==0?12'h3cf:i==1?12'hf85:12'hfd5):12'h345;end
-    for(i=0;i<5;i=i+1)begin dx=$signed({1'b0,x})-(500+i*23);dy=$signed({1'b0,y})-422;dist=(dx<0?-dx:dx)+(dy<0?-dy:dy);if(dist<8)rgb=i<lives?12'hf68:12'h345;end
+    for(i=0;i<3;i=i+1)begin dx=$signed({1'b0,x})-(20+i*23);dy=$signed({1'b0,y})-422;gem_distance=(dx<0?-dx:dx)+(dy<0?-dy:dy);if(gem_distance<9)rgb=coin_mask[i]?(i==0?12'h3cf:i==1?12'hf85:12'hfd5):12'h345;end
+    for(i=0;i<5;i=i+1)begin dx=$signed({1'b0,x})-(500+i*23);dy=$signed({1'b0,y})-422;gem_distance=(dx<0?-dx:dx)+(dy<0?-dy:dy);if(gem_distance<8)rgb=i<lives?12'hf68:12'h345;end
     if(mode_a==2&&x>=110&&x<280&&y>=417&&y<427)rgb=x<110+timer_a*2?12'hfc4:12'h334;
     if(mode_b==2&&x>=300&&x<470&&y>=417&&y<427)rgb=x<300+timer_b*2?12'hb8f:12'h334;
    end

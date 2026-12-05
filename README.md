@@ -12,7 +12,7 @@ EC311 digital logic project for **Digilent Nexys 4 DDR / Artix-7 XC7A100T**. Ori
 | SW3:SW0 | Game | Keys | Points |
 |---|---|---|---|
 | 0000 | Rift Dodge | WASD/arrows move, Space/E dash, avoid lane shots and homing seekers; 3 HP, endless waves | 10/wave |
-| 0001 | Elemental Duo | A/D/W blue; arrows or board left/right/up orange; collect all 3 gems and reach door together | 10/gem; 50 early level clear; 100 final level clear |
+| 0001 | Elemental Duo | A/D/W blue; arrows or board left/right/up orange; collect all 3 gems and reach door together | 10/gem plus 50?110 per room clear, or 200 for the final room |
 | 0010 | Riverwatch | WASD/arrows move; Q/E type; Enter build/upgrade; Z/X towers; U inspect; Space wave; Esc close; P pause | 5/kill; 50/wave; 200/map; 500/campaign |
 | 0011 | Sky Hop | Space/Up/W flap, Enter/Space start/retry | 10/pipe |
 | 0100 | Run from Verity | WASD/arrows; collect five gems, then reach green exit; smiley pursues via shortest-path lookup | 20/gem, 150 clear |
@@ -23,7 +23,7 @@ EC311 digital logic project for **Digilent Nexys 4 DDR / Artix-7 XC7A100T**. Ori
 
 ### Game details
 **Rift Dodge**: endless alternating warning lanes and small homing seekers. One extra seeker joins every two waves, up to 16 per wave; firing speed also ramps to a fixed hardware-safe ceiling. Lane shots are 18x8 pixels and seekers are small diamonds. Seekers turn gradually and expire after 100 frames. Three HP, dash invulnerability, and hit grace. Each survived wave earns 10 points; there is no final-wave win. The wave display saturates instead of wrapping.
-**Elemental Duo**: three handcrafted levels, one-way platforms, gravity and jump momentum, five shared lives, water/lava affinity, blue-only/orange-only and shared gold gems. Both players must reach the exit after all three gems. The water/lava pools are colored and animated. The board buttons can supplement a keyboard with limited simultaneous key rollover. No separate cooperative pressure-plate mechanic yet.
+**Elemental Duo**: eight handcrafted rooms, tile-based platforms, gravity and jump momentum, five shared lives, water/lava affinity, blue-only/orange-only and shared gold gems. Both players must reach the exit after all three gems. The water/lava pools are colored and animated. The board buttons can supplement a keyboard with limited simultaneous key rollover. Pressure plates operate timed or latched gates and can require a specific player.
 
 **Riverwatch**: the supplied three-map tower-defense campaign replaces Balloon Bastion. Four tower types unlock across terrain-based maps, with 20 tower slots, upgrade panels, projectile traces, and a dedicated full-screen HUD. Enter acts/builds/upgrades, Space starts a wave, Escape closes the panel, P pauses, and R restarts the campaign. See [integration details and simulation instructions](docs/RIVERWATCH.md).
 
@@ -46,32 +46,32 @@ EC311 digital logic project for **Digilent Nexys 4 DDR / Artix-7 XC7A100T**. Ori
 - This optional bridge is included but was not tested against a real model or COM port. No real model weights are bundled.
 
 ## Modular design
-- `rtl/arcade_top.v`: shared score, switch selector, clock/reset, keyboard routing, HUD and RGB multiplexer.
-- `rtl/vga_timing.v`: 640x480 scan counters, 100 MHz/4 pixel timing, frame clock enable.
-- `rtl/ps2_keyboard.v`: synchronized PS/2 receiver, parity validation, make/break, held keys and ASCII.
-- `rtl/text_line.v`, `font8.v`, `binary_bcd.v`: common font/HUD.
-- `rtl/games/game_*.v`: independent engines, each returns RGB, phase, local metric and one-clock award.
-- `rtl/games/maze_routes.v`: precomputed next-hop ROM.
-- `rtl/uart.v`: optional UART; `tools/llm_bridge.py`: optional PC model bridge.
-- `sim/`: behavioral directed testbenches; `tools/check_sources.py`: lightweight offline structure check.
+- `Project.srcs/sources_1/new/arcade_top.v`: shared score, switch selector, clock/reset, keyboard routing, HUD and RGB multiplexer.
+- `Project.srcs/sources_1/new/vga_timing.v`: 640x480 scan counters, 100 MHz/4 pixel timing, frame clock enable.
+- `Project.srcs/sources_1/new/ps2_keyboard.v`: synchronized PS/2 receiver, parity validation, make/break, held keys and ASCII.
+- `Project.srcs/sources_1/new/text_line.v`, `font8.v`, `binary_bcd.v`: common font/HUD.
+- `Project.srcs/sources_1/new/games/game_*.v`: independent engines, each returns RGB, phase, local metric and one-clock award.
+- `Project.srcs/sources_1/new/games/maze_routes.v`: precomputed next-hop ROM.
+- `Project.srcs/sources_1/new/uart.v`: optional UART; `tools/llm_bridge.py`: optional PC model bridge.
+- `Project.sim/`: behavioral directed testbenches; `tools/check_sources.py`: lightweight offline structure check.
 
 The existing shared platformer uses dedicated P1/P2 inputs; most engines share the same clock, reset, tick, go, held/press, x/y and output ports. Selector codes 1001 through 1111 are available for more modes. To add a module, instantiate it in top, wire its award into the score sum, and add the selector case and HUD strings. See docs/GAME_TEMPLATE.v.txt.
 
 ## Verification status
-Source-level structural and pin checks are included and executed; Python bridge syntax and BFS routes can be checked without Vivado. No HDL compiler/simulator or physical board was available during this revision. The RTL testbenches have **not been run**, and resource use, timing closure, game balance, animations, and keyboard rollover need real Vivado/board verification. Do not describe this as a proven bitstream until those checks pass. The graphics are original procedural pixel art, not screenshots from the board. The design is a substantially expanded prototype.
+All 15 RTL testbenches passed in Verilator, including both VGA integration tests, the eight-room Elemental Duo playthrough, and the maze playthrough. The source and pin checks and nine level-designer tests also passed. Vivado synthesis, FPGA resource fit, routed timing, and board behavior still require a fresh build and hardware check.
 
 Board pin reference: bundled original user-supplied master XDC (reference only; import only constraints/nexys4_ddr_arcade.xdc).
 
 ### Dodge and scrolling-maze verification
-Run `node tools/generate_maze.cjs` to regenerate the maze map, route ROM, and input-driven `Project.sim/tb_maze_playthrough.v`. The generator checks all floor-to-floor routes and models a full winning run with the chaser and pickup-triggered patrol active (904 frames, two lives remaining). Run `tb_maze_playthrough` and `tb_dodge_tracking` in an HDL simulator for RTL validation. These new testbenches have not been executed here because no HDL simulator is installed. The larger routing ROM also needs Vivado utilization and timing checks. The older Python maze-reference script describes the original small map; use the Node generator for the current game.
+Run `node tools/generate_maze.cjs` to regenerate the maze map, route ROM, and input-driven `Project.sim/tb_maze_playthrough.v`. The generator checks all floor-to-floor routes and models a full winning run with the chaser and pickup-triggered patrol active (904 frames, two lives remaining). Run `tb_maze_playthrough` and `tb_dodge_tracking` in an HDL simulator for RTL validation. The larger routing ROM also needs Vivado utilization and timing checks. The older Python maze-reference script describes the original small map. It only writes a ROM when given an explicit `--output` path. Use the Node generator for the current game.
 
 ### Tank Duel verification
-`Project.sim/tb_tanks.v` covers rotation, forward driving, a full firing-to-victory sequence, five-second reload spacing, four-bounce limits and diagonal ricochets, cover, tank collisions, queued fire, rematches, both winners, draws, and one-shot scoring. The shared-score regression also covers selector 110. The project and creation script include the new game. Structural checks passed; these HDL tests and FPGA synthesis/timing still need to be run in Vivado (no HDL simulator is installed in this environment).
+`Project.sim/tb_tanks.v` covers rotation, forward driving, a full firing-to-victory sequence, five-second reload spacing, four-bounce limits and diagonal ricochets, cover, tank collisions, queued fire, rematches, both winners, draws, and one-shot scoring. The shared-score regression also covers selector 110. The project and creation script include the new game.
 
-The updated Dodge regression also checks play beyond wave 15, the 16-seeker ramp, and counter saturation. `tb_maze_patrol` checks pickup-triggered spawning, warning delay, patrol movement, capture, and reset. These RTL tests are included in the Vivado project but have not been run here; the JavaScript maze model and structural checks pass.
+The updated Dodge regression also checks play beyond wave 15, the 16-seeker ramp, and counter saturation. `tb_maze_patrol` checks pickup-triggered spawning, warning delay, patrol movement, capture, and reset.
 
 ### New-mode verification
-Run `node tools/check_new_modes.cjs` for all 36 Morse mappings, an input-driven runner model (30 spikes, 400 points), and HDL structural checks. `tb_new_modes` adds RTL checks for typed SOS/digits, timed Space SOS, editing, a full runner clear, and crash detection. `tb_tanks` checks four ricochets and removal on the fifth impact. The shared-score test covers both new selector codes and protects Morse P/R input from pause/restart handling. Source checks and the runner model passed; RTL simulation, synthesis, timing, and board testing remain unverified because no HDL simulator is installed here.
+Run `node tools/check_new_modes.cjs` for all 36 Morse mappings, an input-driven runner model (30 spikes, 400 points), and HDL structural checks. `tb_new_modes` adds RTL checks for typed SOS/digits, timed Space SOS, editing, a full runner clear, and crash detection. `tb_tanks` checks four ricochets and removal on the fifth impact. The shared-score test covers both new selector codes and protects Morse P/R input from pause/restart handling.
 
 ## Python level designer
 Run `python tools/level_designer.py` to edit Maze, Tank Duel, Pulse Dash, and all eight Elemental Duo rooms in a Tkinter desktop window. Paint maps, place objects, undo edits, save/load JSON, validate layouts, and export Verilog. Apply creates backups before updating the project; rebuild in Vivado to use the layout on the board. See [the level designer guide](docs/LEVEL_DESIGNER.md) for controls, supported features, and validation limits.

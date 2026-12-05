@@ -46,4 +46,4 @@ source tools/run_riverwatch.tcl
 
 The script runs `tb_riverwatch`, `tb_riverwatch_integration`, `tb_gameplay` and `tb_points`. Tests cover build/inspect/upgrade, controls, pause, directed campaign transitions, scoring pulses, full-screen HUD selection, and pipeline alignment. They are not an exhaustive campaign playthrough.
 
-No Vivado/HDL simulator was available during integration. Source checks do not prove simulation correctness, synthesis resource fit, timing closure or board behavior; run the tests and rebuild the complete arcade bitstream before programming.
+The four listed RTL tests passed in Verilator. FPGA resource fit, routed timing, and board behavior require a Vivado build and hardware check.
