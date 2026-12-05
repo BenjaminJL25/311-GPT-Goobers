@@ -2,7 +2,7 @@
 // A single 100 MHz clock domain; pixel and frame signals are clock enables.
 module vga_timing(input wire clk,rst,
   output reg [9:0] x=0,y=0,
-  output wire visible,hs,vs,tick60,tick30,frame_tick);
+  output wire visible,hs,vs,tick60,tick30,frame_tick,pixel_commit);
   reg [1:0] div4=0;
   reg half=0;
   wire end_frame=(div4==3 && x==799 && y==524);
@@ -19,6 +19,8 @@ module vga_timing(input wire clk,rst,
       end
     end
   end
+  // Commit after every renderer has seen the current pixel for three clocks.
+  assign pixel_commit=(div4==3);
   assign visible=(x<640 && y<480);
   assign hs=!(x>=656 && x<752);
   assign vs=!(y>=490 && y<492);

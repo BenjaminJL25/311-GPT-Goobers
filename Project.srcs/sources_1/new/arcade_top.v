@@ -8,8 +8,8 @@ module arcade_top(input wire CLK100MHZ,input wire [3:0] SW,input wire BTNC,BTNL,
  always @(posedge CLK100MHZ) begin sw_meta<=SW;selection<=sw_meta;buttons_meta<={BTNU,BTNR,BTNL};buttons<=buttons_meta;buttons_prev<=buttons;end
  wire [17:0] held,press;wire received,ascii_valid;wire [7:0] ascii;
  ps2_keyboard kb(.clk(CLK100MHZ),.rst(reset),.ps2_clk(PS2_CLK),.ps2_data(PS2_DATA),.held(held),.press(press),.received(received),.ascii(ascii),.ascii_valid(ascii_valid));
- wire [9:0] x,y;wire visible,tick60,tick30,tower_tick,hs_raw,vs_raw;
- vga_timing timing(.clk(CLK100MHZ),.rst(reset),.x(x),.y(y),.visible(visible),.hs(hs_raw),.vs(vs_raw),.tick60(tick60),.tick30(tick30),.frame_tick(tower_tick));
+ wire [9:0] x,y;wire visible,tick60,tick30,tower_tick,pixel_commit,hs_raw,vs_raw;
+ vga_timing timing(.clk(CLK100MHZ),.rst(reset),.x(x),.y(y),.visible(visible),.hs(hs_raw),.vs(vs_raw),.tick60(tick60),.tick30(tick30),.frame_tick(tower_tick),.pixel_commit(pixel_commit));
  reg paused=0;reg [3:0] prev_selection=0;
  always @(posedge CLK100MHZ) begin
   if(reset) begin paused<=0;prev_selection<=0;end
@@ -46,21 +46,29 @@ module arcade_top(input wire CLK100MHZ,input wire [3:0] SW,input wire BTNC,BTNL,
  reg [15:0] points=0;
  wire [19:0] sum={4'b0,points}+total_award;
  always @(posedge CLK100MHZ) if(reset) points<=0;else if(total_award!=0) points<=sum>65535?16'hffff:sum[15:0];
+ // Register the single-stage renderers before the shared mode mux. The
+ // pixel commit is late enough to include this stage and the HUD overlay.
+ reg [11:0] elements_q,flappy_q,maze_q,chat_q,tanks_q,dash_q,morse_q;
+ always @(posedge CLK100MHZ) begin
+  elements_q<=rgb1;flappy_q<=rgb3;maze_q<=rgb4;chat_q<=rgb5;
+  tanks_q<=rgb6;dash_q<=rgb7;morse_q<=rgb8;
+ end
  reg [15:0] metric;reg [1:0] phase;reg [11:0] game_rgb;
  always @* begin metric=0;phase=0;game_rgb=12'h123;case(selection)
  0:begin metric=metric0;phase=phase0;game_rgb=rgb0;end
- 1:begin metric=metric1;phase=phase1;game_rgb=rgb1;end
+ 1:begin metric=metric1;phase=phase1;game_rgb=elements_q;end
  2:begin metric=metric2;phase=phase2;game_rgb=rgb2;end
- 3:begin metric=metric3;phase=phase3;game_rgb=rgb3;end
- 4:begin metric=metric4;phase=phase4;game_rgb=rgb4;end
- 5:begin metric=metric5;phase=phase5;game_rgb=rgb5;end
- 6:begin metric=metric6;phase=phase6;game_rgb=rgb6;end
- 7:begin metric=metric7;phase=phase7;game_rgb=rgb7;end
- 8:begin metric=metric8;phase=phase8;game_rgb=rgb8;end
+ 3:begin metric=metric3;phase=phase3;game_rgb=flappy_q;end
+ 4:begin metric=metric4;phase=phase4;game_rgb=maze_q;end
+ 5:begin metric=metric5;phase=phase5;game_rgb=chat_q;end
+ 6:begin metric=metric6;phase=phase6;game_rgb=tanks_q;end
+ 7:begin metric=metric7;phase=phase7;game_rgb=dash_q;end
+ 8:begin metric=metric8;phase=phase8;game_rgb=morse_q;end
  default: game_rgb=(x[5]^y[5])?12'h123:12'h234;
  endcase end
  wire [19:0] score_bcd,metric_bcd;
- binary_bcd bcd1(.binary(points),.bcd(score_bcd));binary_bcd bcd2(.binary(metric),.bcd(metric_bcd));
+ binary_bcd bcd1(.clk(CLK100MHZ),.rst(reset),.binary(points),.bcd(score_bcd));
+ binary_bcd bcd2(.clk(CLK100MHZ),.rst(reset),.binary(metric),.bcd(metric_bcd));
  reg [319:0] row_text;reg [11:0] color;wire text_lit;
  text_line hud(.x(x),.text(row_text),.row(y[3:0]),.lit(text_lit));
  reg [319:0] title,help1,help2;reg [11:0] accent;
@@ -115,10 +123,13 @@ module arcade_top(input wire CLK100MHZ,input wire [3:0] SW,input wire BTNC,BTNL,
   dodge_visible<=visible;dodge_hs<=hs_raw;dodge_vs<=vs_raw;
   dodge_hud<=y<104||y>=432;dodge_hud_rgb<=color;
   tower_visible<={tower_visible[0],visible};tower_hs<={tower_hs[0],hs_raw};tower_vs<={tower_vs[0],vs_raw};
-  rgb_q<=(selection==2?tower_visible[1]:selection==0?dodge_visible:visible)?
+  if(reset) begin rgb_q<=0;hs_q<=1;vs_q<=1;end
+  else if(pixel_commit) begin
+   rgb_q<=(selection==2?tower_visible[1]:selection==0?dodge_visible:visible)?
     (selection==0?(dodge_hud?dodge_hud_rgb:rgb0):color):12'h000;
-  hs_q<=selection==2?tower_hs[1]:selection==0?dodge_hs:hs_raw;
-  vs_q<=selection==2?tower_vs[1]:selection==0?dodge_vs:vs_raw;
+   hs_q<=selection==2?tower_hs[1]:selection==0?dodge_hs:hs_raw;
+   vs_q<=selection==2?tower_vs[1]:selection==0?dodge_vs:vs_raw;
+  end
  end
  assign {VGA_R,VGA_G,VGA_B}=rgb_q;assign VGA_HS=hs_q;assign VGA_VS=vs_q;
  assign LED={paused,received,phase,selection};

@@ -31,10 +31,25 @@ module game_elements(
  .g0x(g0x),.g0y(g0y),.g1x(g1x),.g1y(g1y),.g2x(g2x),.g2y(g2y),.room_title(room_title),.room_hint(room_hint));
  function [3:0] tile_at;
   input [719:0] map; input integer px,py;
-  integer col,row,idx;
+  // Nine constant row slices avoid a multiply/add ahead of the tile mux.
+  reg [79:0] tile_row;
+  reg [3:0] row;
   begin
+   row=(py-TOP)>>5;
+   case(row)
+    4'd0: tile_row=map[0 +: 80];
+    4'd1: tile_row=map[80 +: 80];
+    4'd2: tile_row=map[160 +: 80];
+    4'd3: tile_row=map[240 +: 80];
+    4'd4: tile_row=map[320 +: 80];
+    4'd5: tile_row=map[400 +: 80];
+    4'd6: tile_row=map[480 +: 80];
+    4'd7: tile_row=map[560 +: 80];
+    4'd8: tile_row=map[640 +: 80];
+    default: tile_row=0;
+   endcase
    if(px<0||px>=640||py<TOP||py>=432) tile_at=STONE;
-   else begin col=px>>5;row=(py-TOP)>>5;idx=(row*20+col)*4;tile_at=map[idx+:4];end
+   else tile_at=tile_row[{px[9:5],2'b00} +: 4];
   end
  endfunction
  function is_solid;

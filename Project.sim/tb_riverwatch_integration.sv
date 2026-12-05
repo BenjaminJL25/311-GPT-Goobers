@@ -12,7 +12,8 @@ module tb_riverwatch_integration;
   if(d.paused||!d.g2.h.paused) $fatal(1,"pause ownership");
   if(d.color!==d.rgb2) $fatal(1,"arcade HUD masks Riverwatch HUD");
   force d.visible=1;force d.hs_raw=0;force d.vs_raw=0;force d.rgb2=12'habc;
-  repeat(4) @(negedge clk);
+  // Two renderer stages followed by the next pixel commit.
+  repeat(6) @(negedge clk);
   if(hs!==0||vs!==0||{r,g,b}!==12'habc) $fatal(1,"video alignment");
   release d.visible;release d.hs_raw;release d.vs_raw;release d.rgb2;
   force d.press=18'h00040;#1;if(!d.restart) $fatal(1,"R must restart campaign");
