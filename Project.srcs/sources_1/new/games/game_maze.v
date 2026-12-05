@@ -59,43 +59,68 @@ module game_maze(input wire clk,rst,tick,go,input wire [17:0] held,press,
    end
   end
  end
- function integer ab(input integer n);begin ab=n<0?-n:n;end endfunction
- integer cx,cy,ex,ey,dx,dy,k,tile,tx,ty,opx,opy,oex,oey,ptx,pty,etx,ety,camx,camy,wx,wy,fx,fy,ofx,ofy,ftx,fty;
+ // These positions change once per game tick. Register them before the
+ // camera clamp so movement and sprite drawing occupy separate clock stages.
+ function [9:0] interpolate(input [4:0] from_tile,to_tile,input [4:0] offset);
+  reg [9:0] center;
+  begin
+   center={from_tile,5'd16};
+   if(to_tile>from_tile) interpolate=center+offset;
+   else if(to_tile<from_tile) interpolate=center-offset;
+   else interpolate=center;
+  end
+ endfunction
+ reg [9:0] player_x,player_y,chaser_x,chaser_y,patrol_x,patrol_y;
+ always @(posedge clk) begin
+  player_x<=interpolate(oldp[4:0],pc[4:0],{pf[2:0],2'b00});
+  player_y<=interpolate(oldp[9:5],pc[9:5],{pf[2:0],2'b00});
+  chaser_x<=interpolate(olde[4:0],ec[4:0],{ef,1'b0});
+  chaser_y<=interpolate(olde[9:5],ec[9:5],{ef,1'b0});
+  patrol_x<=interpolate(oldf[4:0],fc[4:0],ff);
+  patrol_y<=interpolate(oldf[9:5],fc[9:5],ff);
+ end
+
+ reg [8:0] camx,camy;
+ reg [9:0] cx,cy,ex,ey,fx,fy;
+ always @(posedge clk) begin
+  camx<=player_x<=320 ? 0 : player_x>=672 ? 352 : player_x-320;
+  camy<=player_y<=152 ? 0 : player_y>=392 ? 240 : player_y-152;
+  cx<=player_x;cy<=player_y;
+  ex<=chaser_x;ey<=chaser_y;
+  fx<=patrol_x;fy<=patrol_y;
+ end
+
+ wire [10:0] wx={1'b0,x}+camx;
+ wire signed [11:0] wy=$signed({1'b0,y})+$signed({1'b0,camy})-12'sd120;
+ wire [9:0] tile={wy[9:5],wx[9:5]};
+ // Each gem is centered in its tile. All five share one diamond mask.
+ wire [4:0] gem_dx=wx[4:0]>=16 ? wx[4:0]-16 : 16-wx[4:0];
+ wire [4:0] gem_dy=wy[4:0]>=16 ? wy[4:0]-16 : 16-wy[4:0];
+ wire gem_pixel=({1'b0,gem_dx}+{1'b0,gem_dy})<6'd9;
+ function [11:0] ab(input signed [11:0] n);
+  begin ab=n<0 ? -n : n;end
+ endfunction
+ reg signed [11:0] dx,dy;
+ integer k;
  always @* begin
-  opx=oldp[4:0]*32+16;opy=oldp[9:5]*32+16;
-  oex=olde[4:0]*32+16;oey=olde[9:5]*32+16;
-  ptx=pc[4:0]*32+16;pty=pc[9:5]*32+16;etx=ec[4:0]*32+16;ety=ec[9:5]*32+16;
-  cx=ptx>opx?opx+pf*4:ptx<opx?opx-pf*4:opx;cy=pty>opy?opy+pf*4:pty<opy?opy-pf*4:opy;
-  ex=etx>oex?oex+ef*2:etx<oex?oex-ef*2:oex;ey=ety>oey?oey+ef*2:ety<oey?oey-ef*2:oey;
-  ofx=oldf[4:0]*32+16;ofy=oldf[9:5]*32+16;
-  ftx=fc[4:0]*32+16;fty=fc[9:5]*32+16;
-  fx=ftx>ofx?ofx+ff:ftx<ofx?ofx-ff:ofx;fy=fty>ofy?ofy+ff:fty<ofy?ofy-ff:ofy;
-  camx=cx-320;camy=cy-152;
-  if(camx<0) camx=0;if(camx>352) camx=352;
-  if(camy<0) camy=0;if(camy>240) camy=240;
-  cx=cx-camx;cy=cy-camy+120;ex=ex-camx;ey=ey-camy+120;
-  fx=fx-camx;fy=fy-camy+120;
-  wx=x+camx;wy=$signed({1'b0,y})-120+camy;
-  rgb=12'h112;tile=0;tx=0;ty=0;
+  rgb=12'h112;
   if(x<640&&y>=120&&y<424) begin
-   tile=(wy>>5)*32+(wx>>5);
    if(WALL[tile]) begin rgb=12'h456;if(wx[4:0]<3||wy[4:0]<3) rgb=12'h789;else if(wx[4:0]>28||wy[4:0]>28) rgb=12'h234;end
    else rgb=(wx[4]^wy[4])?12'h123:12'h134;
    if(tile==61) rgb=coins==31?12'h2d7:12'h853;
   end
   for(k=0;k<5;k=k+1) begin
-   tx=(coin_pos(k)&31)*32+16-camx;ty=(coin_pos(k)>>5)*32+16-camy+120;
-   if(!coins[k]&&ab($signed({1'b0,x})-tx)+ab($signed({1'b0,y})-ty)<9) rgb=anim[3]?12'hff8:12'hfc3;
+   if(!coins[k] && tile==coin_pos(k) && gem_pixel) rgb=anim[3]?12'hff8:12'hfc3;
   end
-  dx=$signed({1'b0,x})-cx;dy=$signed({1'b0,y})-cy;
+  dx=$signed({1'b0,wx})-cx;dy=wy-cy;
   if(ab(dx)+ab(dy)<15) rgb=12'h3cf;
   if(ab(dx)<5&&ab(dy)<5) rgb=12'hfff;
-  dx=$signed({1'b0,x})-ex;dy=$signed({1'b0,y})-ey;
+  dx=$signed({1'b0,wx})-ex;dy=wy-ey;
   if(ab(dx)<13&&ab(dy)<13&&ab(dx)+ab(dy)<21) begin
    rgb=12'hfd3;if((dx==-5||dx==5)&&dy>=-6&&dy<=-2) rgb=12'h322;
    if((ab(dx)<8&&dy==6)||(ab(dx)==7&&dy>=2&&dy<=5)) rgb=12'h322;
   end
-  dx=$signed({1'b0,x})-fx;dy=$signed({1'b0,y})-fy;
+  dx=$signed({1'b0,wx})-fx;dy=wy-fy;
   if(patrol_active&&(patrol_wait==0||anim[3])&&ab(dx)<12&&ab(dy)<12) begin
    rgb=patrol_wait!=0?12'h853:12'hf45;
    if((dx==-4||dx==4)&&dy>=-5&&dy<=-2) rgb=12'hfff;
