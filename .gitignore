@@ -18,7 +18,6 @@ level_backups/
 # Vivado session logs and journals
 /vivado*.jou
 /vivado*.log
-!/vivado.log
 /vivado*.str
 /vivado*.zip
 /vivado*.debug

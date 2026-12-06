@@ -43,10 +43,46 @@ module game_morse(input wire clk,rst,tick,input wire [17:0] held,
    default:encode=0;
   endcase
  end endfunction
- function [7:0] decode(input [5:0] code);integer d;begin
-  decode=8'd63;
-  for(d=97;d<=122;d=d+1) if(encode(d)==code) decode=d;
-  for(d=48;d<=57;d=d+1) if(encode(d)==code) decode=d;
+ function [7:0] decode(input [5:0] code);begin
+  case(code)
+   6'd5: decode=8'd97;
+   6'd24: decode=8'd98;
+   6'd26: decode=8'd99;
+   6'd12: decode=8'd100;
+   6'd2: decode=8'd101;
+   6'd18: decode=8'd102;
+   6'd14: decode=8'd103;
+   6'd16: decode=8'd104;
+   6'd4: decode=8'd105;
+   6'd23: decode=8'd106;
+   6'd13: decode=8'd107;
+   6'd20: decode=8'd108;
+   6'd7: decode=8'd109;
+   6'd6: decode=8'd110;
+   6'd15: decode=8'd111;
+   6'd22: decode=8'd112;
+   6'd29: decode=8'd113;
+   6'd10: decode=8'd114;
+   6'd8: decode=8'd115;
+   6'd3: decode=8'd116;
+   6'd9: decode=8'd117;
+   6'd17: decode=8'd118;
+   6'd11: decode=8'd119;
+   6'd25: decode=8'd120;
+   6'd27: decode=8'd121;
+   6'd28: decode=8'd122;
+   6'd63: decode=8'd48;
+   6'd47: decode=8'd49;
+   6'd39: decode=8'd50;
+   6'd35: decode=8'd51;
+   6'd33: decode=8'd52;
+   6'd32: decode=8'd53;
+   6'd48: decode=8'd54;
+   6'd56: decode=8'd55;
+   6'd60: decode=8'd56;
+   6'd62: decode=8'd57;
+   default:decode=8'd63;
+  endcase
  end endfunction
  function [2:0] code_length(input [5:0] code);begin
   if(code[5]) code_length=5;else if(code[4]) code_length=4;
@@ -60,7 +96,7 @@ module game_morse(input wire clk,rst,tick,input wire [17:0] held,
  reg [2:0] symbols,bit_index;
  reg [6:0] duration,gap,out_index;
  reg [4:0] input_index;
- wire [7:0] letter=input_text[(39-input_index)*8+:8];
+ wire [7:0] letter=input_text[((6'd39-input_index)*9'd8)+:8];
  wire [5:0] code=encode(letter);
  wire [2:0] count=code_length(code);
  always @(posedge clk) begin
@@ -74,38 +110,38 @@ module game_morse(input wire clk,rst,tick,input wire [17:0] held,
    if(busy) begin
     if(input_index>=input_len||out_index>=120) begin busy<=0;metric<=input_len;end
     else if(letter==32) begin
-     output_text[(119-out_index)*8+:8]<=8'd47;out_index<=out_index+1'b1;input_index<=input_index+1'b1;
+     output_text[((7'd119-out_index)*10'd8)+:8]<=8'd47;out_index<=out_index+1'b1;input_index<=input_index+1'b1;
     end else if(bit_index<count) begin
-     output_text[(119-out_index)*8+:8]<=code[count-1-bit_index]?8'd45:8'd46;
+     output_text[((7'd119-out_index)*10'd8)+:8]<=code[count-1-bit_index]?8'd45:8'd46;
      out_index<=out_index+1'b1;bit_index<=bit_index+1'b1;
     end else begin
-     output_text[(119-out_index)*8+:8]<=8'd32;out_index<=out_index+1'b1;input_index<=input_index+1'b1;bit_index<=0;
+     output_text[((7'd119-out_index)*10'd8)+:8]<=8'd32;out_index<=out_index+1'b1;input_index<=input_index+1'b1;bit_index<=0;
     end
    end else if(ascii_valid) begin
-    if(ascii==8&&input_len!=0) begin input_text[(40-input_len)*8+:8]<=32;input_len<=input_len-1'b1;end
+    if(ascii==8&&input_len!=0) begin input_text[((6'd40-input_len)*9'd8)+:8]<=32;input_len<=input_len-1'b1;end
     else if(ascii==13) begin busy<=1;input_index<=0;out_index<=0;bit_index<=0;output_text<={120{8'd32}};end
-    else if((encode(ascii)!=0||ascii==32)&&input_len<20) begin input_text[(39-input_len)*8+:8]<=ascii;input_len<=input_len+1'b1;end
+    else if((encode(ascii)!=0||ascii==32)&&input_len<20) begin input_text[((6'd39-input_len)*9'd8)+:8]<=ascii;input_len<=input_len+1'b1;end
    end
   end else begin
    if(ascii_valid&&ascii==8) begin
     node<=1;symbols<=0;invalid<=0;current<={40{8'd32}};gap<=0;
-    if(symbols==0&&decoded_len!=0) begin decoded[(40-decoded_len)*8+:8]<=32;decoded_len<=decoded_len-1'b1;end
+    if(symbols==0&&decoded_len!=0) begin decoded[((6'd40-decoded_len)*9'd8)+:8]<=32;decoded_len<=decoded_len-1'b1;end
    end else if(tick) begin
     down<=held[4];
     if(held[4]) begin if(duration<127) duration<=duration+1'b1;gap<=0;end
     else if(down) begin
      duration<=0;gap<=0;
-     if(symbols<5) begin node<={node[4:0],duration>=12};current[(39-symbols)*8+:8]<=duration>=12?8'd45:8'd46;symbols<=symbols+1'b1;end
+     if(symbols<5) begin node<={node[4:0],duration>=12};current[((6'd39-symbols)*9'd8)+:8]<=duration>=12?8'd45:8'd46;symbols<=symbols+1'b1;end
      else invalid<=1;
     end else begin
      if(gap<127) gap<=gap+1'b1;
      if(gap==29&&symbols!=0) begin
-      if(decoded_len<40) begin decoded[(39-decoded_len)*8+:8]<=invalid?8'd63:decode(node);decoded_len<=decoded_len+1'b1;end
+      if(decoded_len<40) begin decoded[((6'd39-decoded_len)*9'd8)+:8]<=invalid?8'd63:decode(node);decoded_len<=decoded_len+1'b1;end
       else decoded<={decoded[311:0],invalid?8'd63:decode(node)};
       node<=1;symbols<=0;invalid<=0;current<={40{8'd32}};if(metric!=65535) metric<=metric+1'b1;
      end
      if(gap==69&&decoded_len!=0) begin
-      if(decoded_len<40) begin decoded[(39-decoded_len)*8+:8]<=32;decoded_len<=decoded_len+1'b1;end
+      if(decoded_len<40) begin decoded[((6'd39-decoded_len)*9'd8)+:8]<=32;decoded_len<=decoded_len+1'b1;end
       else decoded<={decoded[311:0],8'd32};
      end
     end
@@ -113,9 +149,9 @@ module game_morse(input wire clk,rst,tick,input wire [17:0] held,
   end
  end
  reg [319:0] line;wire lit;
- text_line display_line(.x(x),.text(line),.row(y[3:0]),.lit(lit));
+ text_line_pipe display_line(.clk(clk),.x(x),.text(line),.row(y[3:0]),.lit(lit));
  always @* begin
-  line={40{8'd32}};rgb=12'h112;
+  line={40{8'd32}};
   case(y[8:4])
    8:line=key_mode?"SPACE KEY TO TEXT                       ":"TEXT TO MORSE / A-Z 0-9 / MAX 20 CHARS  ";
    10:line=key_mode?"TAP: DOT / HOLD 0.2 SEC: DASH           ":"TYPE A MESSAGE THEN PRESS ENTER         ";
@@ -127,7 +163,10 @@ module game_morse(input wire clk,rst,tick,input wire [17:0] held,
    23:line=key_mode?"LONG PAUSE ADDS SPACE / INVALID = ?     ":"BACKSPACE EDITS / ENTER TRANSLATES      ";
    25:line="F1 SWITCH DIRECTION / ESC CLEAR         ";
   endcase
-  if(lit) rgb=12'h8ef;
-  if(key_mode&&held[4]&&x>=580&&x<620&&y>=180&&y<212) rgb=12'hfc4;
  end
+ reg key1=0,key2=0;
+ always @(posedge clk) begin
+  key1<=key_mode&&held[4]&&x>=580&&x<620&&y>=180&&y<212;key2<=key1;
+ end
+ always @* rgb=key2?12'hfc4:lit?12'h8ef:12'h112;
 endmodule

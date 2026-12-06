@@ -9,7 +9,7 @@ module ps2_keyboard(
     output reg received = 0,
     output reg [7:0] ascii = 0, output reg ascii_valid = 0
 );
-    reg [2:0] cs = 3'b111, ds = 3'b111;
+    (* ASYNC_REG = "TRUE" *) reg [2:0] cs = 3'b111, ds = 3'b111;
     reg [10:0] frame = 11'h7ff;
     reg [3:0] bitno = 0;
     reg [19:0] timeout = 0;
@@ -113,7 +113,7 @@ module ps2_keyboard(
                     end
                 end else bitno<=bitno+1'b1;
             end else if(timeout<20'd500000) timeout<=timeout+1'b1;
-            else bitno<=0;
+            else if(bitno!=0) begin bitno<=0;ext<=0;breaking<=0;end
             if(valid) begin
                 received<=1'b1;
                 if(code==8'he0) ext<=1'b1;

@@ -1,6 +1,5 @@
-PASS all 15 RTL testbenches in Verilator
-PASS structure checks across 39 HDL files and 35 unique pins
-PASS current maze routing ROM and shortest paths for all 264 floor tiles
-PASS nine Python level-designer tests
-PASS chat bridge with mocked UART and Ollama
-Vivado synthesis, routed timing, and physical board behavior: pending
+PASS structural delimiters, 14 Verilog modules, named-port connections
+PASS 34 unique Nexys 4 DDR pin assignments
+PASS BFS lookup reproduction and maze connectivity
+PASS Python syntax check of bridge and maze generator
+HDL simulation, synthesis, timing, and board behavior: NOT RUN

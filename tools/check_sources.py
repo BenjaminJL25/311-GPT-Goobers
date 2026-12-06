@@ -3,7 +3,7 @@
 from pathlib import Path
 import re, sys
 root=Path(__file__).resolve().parent.parent
-sources=list((root/'Project.srcs'/'sources_1'/'new').rglob('*.v'))
+sources=list((root/'rtl').rglob('*.v'))
 assert sources
 modules={}
 for path in sources:
@@ -34,7 +34,7 @@ for path in sources:
   ports=set()
   # Treat groups like `input wire clk,rst,` as a single declaration.
   for seg in re.split(r'\b(?:input|output|inout)\b',mpat.group(1))[1:]:
-   seg=re.sub(r'^(?:\s*(?:wire|reg|signed|logic)\b)*\s*','',seg)
+   seg=re.sub(r'^\s*(?:wire|reg|signed|logic)\s*','',seg)
    seg=re.sub(r'^\s*\[[^]]+\]\s*','',seg)
    for item in seg.split(','):
     item=item.strip()

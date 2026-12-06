@@ -5,13 +5,13 @@ module game_flappy(input wire clk,rst,tick,go,input wire [17:0] held,press,
  reg signed [11:0] pipe_x[0:2];
  reg [9:0] gap[0:2];reg [2:0] passed;
  reg [15:0] random;reg flap;reg [7:0] anim;
- integer i,j,ny,nv,speed,dx,dy;reg collision;
+ integer i,j;reg signed [16:0] ny;reg signed [8:0] nv;reg signed [3:0] speed;reg signed [12:0] dx,dy;reg collision;
  reg [2:0] scored;
  always @* begin
   nv=v+5;if(nv>104) nv=104;if(flap||press[4]||press[0]||press[7]) nv=-76;
-  ny=by+nv;speed=3+(metric>=10)+(metric>=25);collision=(ny<119*16||ny>410*16);scored=0;
+  ny=by+nv;speed=4'sd3+(metric>=10?4'sd1:4'sd0)+(metric>=25?4'sd1:4'sd0);collision=(ny<119*16||ny>410*16);scored=0;
   for(i=0;i<3;i=i+1) begin
-   if(pipe_x[i]-speed<146 && pipe_x[i]-speed+48>112 && ((ny>>>4)-10<gap[i]-63||(ny>>>4)+10>gap[i]+63)) collision=1;
+   if(pipe_x[i]-speed<146 && pipe_x[i]-speed+48>112 && ((ny>>>4)-10<$signed({1'b0,gap[i]})-13'sd63||(ny>>>4)+10>$signed({1'b0,gap[i]})+13'sd63)) collision=1;
    if(!passed[i]&&pipe_x[i]-speed+48<112) scored[i]=1;
   end
  end
@@ -35,7 +35,7 @@ module game_flappy(input wire clk,rst,tick,go,input wire [17:0] held,press,
    end
   end
  end
- function integer ab(input integer v0);begin ab=v0<0?-v0:v0;end endfunction
+ function [12:0] ab(input signed [12:0] v0);begin ab=v0<0?-v0:v0;end endfunction
  integer k;
  always @* begin
   rgb=(y<205)?12'h49d:(y<310)?12'h6be:12'h9df;
@@ -43,9 +43,9 @@ module game_flappy(input wire clk,rst,tick,go,input wire [17:0] held,press,
   if(y>350+(x[6]?x[5:0]:63-x[5:0])) rgb=12'h6b8;
   if(y>=421) rgb=y<428?12'hbf5:12'h974;
   for(k=0;k<3;k=k+1) begin
-   if($signed({1'b0,x})>=pipe_x[k] && $signed({1'b0,x})<pipe_x[k]+48 && (y<gap[k]-63 || y>gap[k]+63)) begin
+   if($signed({1'b0,x})>=pipe_x[k] && $signed({1'b0,x})<pipe_x[k]+48 && ($signed({1'b0,y})<$signed({1'b0,gap[k]})-13'sd63 || $signed({1'b0,y})>$signed({1'b0,gap[k]})+13'sd63)) begin
     rgb=($signed({1'b0,x})<pipe_x[k]+7)?12'h285:($signed({1'b0,x})<pipe_x[k]+14)?12'h9e5:12'h4b5;
-    if((y>=gap[k]-76&&y<gap[k]-63)||(y>gap[k]+63&&y<=gap[k]+76)) rgb=12'h296;
+    if(($signed({1'b0,y})>=$signed({1'b0,gap[k]})-13'sd76&&$signed({1'b0,y})<$signed({1'b0,gap[k]})-13'sd63)||($signed({1'b0,y})>$signed({1'b0,gap[k]})+13'sd63&&$signed({1'b0,y})<=$signed({1'b0,gap[k]})+13'sd76)) rgb=12'h296;
    end
   end
   dx=$signed({1'b0,x})-128;dy=$signed({1'b0,y})-(by>>>4);
