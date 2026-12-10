@@ -38,7 +38,7 @@
 
 **Elemental Duo**: eight handcrafted rooms, tile-based platforms, gravity and jump momentum, five shared lives, water/lava affinity, blue-only/orange-only and shared gold gems. Both players must reach the exit after collecting all three gems. The water/lava pools are colored and animated. The board buttons can supplement a keyboard with limited simultaneous key rollover. Pressure plates operate timed or latched gates and can require a specific player.
 
-**Riverwatch**: three-map tower-defense campaign. Four tower types unlock across terrain-based maps, with 20 tower slots, upgrade panels, projectile traces, and a dedicated full-screen HUD. Enter acts/builds/upgrades, Space starts a wave, Escape closes the panel, P pauses, and R restarts the campaign..
+**Riverwatch**: three-map tower-defense campaign. Four tower types unlock across terrain-based maps, with 20 tower slots, upgrade panels, projectile traces, and a dedicated full-screen HUD. Enter acts/builds/upgrades, Space starts a wave, Escape closes the panel, P pauses, and R restarts the campaign.
 
 **Sky Hop**: 16x fixed-point bird height, gravity and flap velocity, three repeating pipes, increasing scroll speed, scoring once per pipe, original pixel bird and background.
 
@@ -51,3 +51,6 @@
 **Pulse Dash**: a one-button auto-running cube game. Jump with Space, Up, or W; holding jumps again on landing. Avoid neon spikes, clear 30 to win, and earn 10 points per spike plus a 100-point finish bonus. Speed rises after 10 and 20 spikes. Space/Enter retries after a crash or win.
 
 **Morse Lab**: starts in text-to-Morse mode. Type up to 20 letters/digits/spaces, Backspace edits, and Enter translates onto three output lines. A slash separates words. F1 clears the buffers and switches to Space-key decoding: tap for a dot, hold at least 12 frames (about 0.2 seconds) for a dash. Release for 30 frames (about 0.5 seconds) to finish a letter; a 70-frame pause adds a word space. The current signal and decoded text appear on screen. Invalid/overlong codes produce a question mark. Backspace clears an unfinished letter or deletes the last decoded character. Letters A-Z and digits 0-9 are supported; punctuation is not. Esc clears and returns to text mode.
+
+# AI Attribution
+- AI was primarily used in the generation of the games' code and graphics and implementation. Concepts of games and their intended functionality were prompted to AI. While AI was primarily used in the development phase, there was limited use of it creating the deliverables besides the code for this project. Limited AI assistance was used in the creation of the state diagrams, core concept of games, and overall testing and functionality of the game. Despite heavy AI assistance in the generation of the games' code, we attempted to understand all parts of the codes structure through inspecting and creating state diagrams for each game and the overall functionality and logic of switching between games and outputting the frames through the VGA output.
