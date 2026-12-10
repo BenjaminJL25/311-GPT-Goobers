@@ -54,3 +54,6 @@
 
 # AI Attribution
 - AI was primarily used in the generation of the games' code and graphics and implementation. Concepts of games and their intended functionality were prompted to AI. While AI was primarily used in the development phase, there was limited use of it creating the deliverables besides the code for this project. Limited AI assistance was used in the creation of the state diagrams, core concept of games, and overall testing and functionality of the game. Despite heavy AI assistance in the generation of the games' code, we attempted to understand all parts of the codes structure through inspecting and creating state diagrams for each game and the overall functionality and logic of switching between games and outputting the frames through the VGA output.
+- Expected responses were verified by going through each game and testing each intended function/action through playing through the games completely.
+- Implemented: Various different types of games. All games implemented were not original and we did not "create" any new games, we simply implemented them and added our own twist to already existing games.
+- Created: a system designed to process and handle multiple games at once to a single video output incorporating the use of FPGA input switches to select and switch between games with limited disruption.
